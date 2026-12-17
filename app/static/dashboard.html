@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Model Dashboard — Car Price Predictor</title>
+<meta name="description" content="Honest, out-of-fold accuracy telemetry for the Pakistan used-car price predictor: median error, within ±20%, price-band calibration, error deep-dive and live validation against PakWheels listings." />
+<meta name="theme-color" content="#090a0d" />
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/site.css" />
+<style>
+  [hidden]{display:none !important}
+  .wrap{max-width:var(--maxw);margin:0 auto}
+  main{padding-top:26px}
+
+  header.top{
+    display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;
+    margin-bottom:22px;position:relative;padding-bottom:22px;border-bottom:1px solid var(--line);
+  }
+  header.top::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:3px;background:var(--red);box-shadow:0 0 18px rgba(255,46,77,.7)}
+  header.top h1{font:italic 800 clamp(40px,5.8vw,64px)/.92 var(--display);text-transform:uppercase;letter-spacing:.005em;margin:0 0 12px}
+  header.top h1 span{color:var(--red)}
+  header.top .lede{color:var(--muted);max-width:74ch;margin:0;font-size:14px}
+  .meta{font:500 11.5px/1.6 var(--mono);color:var(--muted);margin-top:14px;letter-spacing:.02em;text-transform:uppercase}
+  .top-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  /* hero summary block */
+  .hero-summary{
+    position:relative;background:linear-gradient(100deg,var(--red-soft),rgba(255,255,255,.02) 65%);
+    border:1px solid rgba(255,46,77,.3);border-left:4px solid var(--red);
+    padding:18px 22px 18px;margin-bottom:16px;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+  }
+  .hero-summary .one-liner{color:#c7cfdc;margin:0 0 8px;font-size:13.5px;line-height:1.6}
+  .hero-summary .headline{
+    font:italic 800 clamp(23px,3.1vw,36px)/1.05 var(--display);text-transform:uppercase;
+    letter-spacing:.015em;margin:0;color:#fff;
+  }
+  .hero-summary .headline b{color:var(--accent);font-weight:800}
+  .hero-summary .headline .sep{color:var(--red);padding:0 .28em}
+  .hero-summary .headline-note{margin:8px 0 0;font:500 11.5px/1.6 var(--mono);color:var(--muted);letter-spacing:.02em}
+  .hero-summary .headline-note b{color:var(--ink);font-weight:700}
+
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+  @media(max-width:1040px){.tiles{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,1fr);gap:10px}}
+  .tile{
+    position:relative;background:linear-gradient(160deg,var(--card2),var(--card));
+    border:1px solid var(--line);padding:16px 16px 14px;min-width:0;
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+    transition:transform .18s, border-color .18s;
+  }
+  @media(max-width:420px){.tile{padding:13px 12px 12px}}
+  .tile::before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,var(--red),transparent 70%);opacity:.7}
+  .tile:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.18)}
+  .tile .k{font:700 12px/1.15 var(--display);letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+  .tile .v{font:700 clamp(20px,2.4vw,27px)/1.1 var(--mono);letter-spacing:-.03em;margin-top:9px;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+  .tile .s{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}
+  .tile.good .v{color:var(--accent);text-shadow:0 0 22px rgba(184,255,44,.35)}
+  .tile.good::before{background:linear-gradient(90deg,var(--accent),transparent 70%)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .grid-wide{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px}
+  @media(max-width:900px){.grid2,.grid-wide{grid-template-columns:1fr}}
+  .card{
+    position:relative;background:linear-gradient(170deg,var(--card2),var(--card) 55%);
+    border:1px solid var(--line);padding:20px 20px 18px;min-width:0;
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+  }
+  @media(max-width:420px){.card{padding:16px 14px 15px}}
+  .card::after{content:"";position:absolute;top:0;left:0;width:56px;height:3px;background:var(--red)}
+  .card:nth-child(even)::after{background:var(--accent)}
+  .card h2{font:italic 700 22px/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0 0 5px;color:var(--ink)}
+  .card .sub{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+  .card + .card{margin-top:0}
+  .stack > .card{margin-top:16px}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .chart-scroll svg{min-width:460px}
+  .chart-scroll.wide svg{min-width:600px}
+  .chart-note{font:500 11.5px/1.55 var(--mono);color:var(--muted);margin-top:8px}
+  .placeholder-msg{padding:26px 14px;text-align:center;color:var(--muted);font:500 12px/1.6 var(--mono);border:1px dashed var(--line);background:rgba(255,255,255,.02)}
+
+  /* tables */
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);background:rgba(0,0,0,.14)}
+  .table-scroll table{min-width:520px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{
+    text-align:left;font:700 11.5px/1.1 var(--display);letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted);padding:10px 9px;
+    border-bottom:1px solid rgba(255,255,255,.14);white-space:nowrap;background:#151922;
+  }
+  td{padding:9px 9px;border-bottom:1px solid rgba(255,255,255,.055);vertical-align:middle;color:#d7dce6}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:rgba(255,46,77,.06)}
+  tr:last-child td{border-bottom:0}
+  td b{color:var(--ink)}
+  .num{text-align:right;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar-cell{min-width:110px}
+  .mini{height:7px;background:rgba(255,255,255,.07);overflow:hidden;position:relative;clip-path:polygon(0 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+  .mini > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7dff8a);box-shadow:0 0 10px rgba(184,255,44,.5)}
+  .mini > i.warn{background:linear-gradient(90deg,var(--warn),#ffd166);box-shadow:0 0 10px rgba(255,176,32,.45)}
+  .mini > i.bad{background:linear-gradient(90deg,var(--bad),#ff7a66);box-shadow:0 0 10px rgba(255,59,78,.45)}
+
+  .chip{display:inline-block;padding:3px 10px 2px;font:700 12px/1.2 var(--display);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+  .chip.match{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(184,255,44,.35)}
+  .chip.close{background:var(--warn-soft);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(255,176,32,.35)}
+  .chip.miss{background:var(--bad-soft);color:var(--bad);box-shadow:inset 0 0 0 1px rgba(255,59,78,.35)}
+  .chip.src-holdout{background:rgba(76,201,255,.1);color:var(--blue);box-shadow:inset 0 0 0 1px rgba(76,201,255,.32)}
+  .chip.src-live{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(184,255,44,.35)}
+  .chip.src-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:1px;animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* model vs baseline */
+  .vs-row{margin-bottom:15px}
+  .vs-row:last-child{margin-bottom:0}
+  .vs-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .vs-title{font:700 13px/1.2 var(--display);letter-spacing:.13em;text-transform:uppercase;color:#d5dce8}
+  .vs-delta{font:600 11px/1.3 var(--mono);color:var(--accent)}
+  .vs-delta.base{color:var(--muted)}
+  .vs-item{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .vs-lbl{width:56px;flex-shrink:0;font:700 10.5px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .vs-track{flex:1;height:11px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+  .vs-fill{display:block;height:100%;min-width:2px}
+  .vs-item.model .vs-fill{background:linear-gradient(90deg,var(--accent),#7dff8a);box-shadow:0 0 10px rgba(184,255,44,.45)}
+  .vs-item.baseline .vs-fill{background:linear-gradient(90deg,#586074,#8b94a5)}
+  .vs-val{width:76px;flex-shrink:0;text-align:right;font:600 11.5px/1.2 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .vs-item.baseline .vs-val{color:var(--muted)}
+  .legend{display:flex;gap:16px;font:600 11px/1.3 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;transform:skewX(-12deg)}
+  .legend span{display:inline-flex;align-items:center}
+
+  /* error deep-dive */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .filters label{font:700 12px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .filters select{
+    appearance:none;-webkit-appearance:none;min-height:40px;padding:9px 30px 9px 11px;border:1px solid var(--line);
+    border-radius:2px;background-color:rgba(255,255,255,.035);color:var(--ink);font:500 13px/1.2 Inter,sans-serif;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 16px) calc(50% - 2px),calc(100% - 11px) calc(50% - 2px);
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .filters select option{background:#151922;color:var(--ink)}
+  .filter-count{font:500 11.5px/1.5 var(--mono);color:var(--muted);margin-left:auto}
+  @media(max-width:560px){.filter-count{margin-left:0;width:100%}}
+  .err-car small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+  td a.listing-link{color:var(--blue);font-weight:600;font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+  td a.listing-link:hover{text-decoration:underline}
+  .diff-neg{color:var(--blue)}
+  .diff-pos{color:var(--warn)}
+
+  /* validation */
+  .val-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .val-head .sub{margin-bottom:0}
+  .val-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:11px 16px 10px;border:1px solid var(--line);background:var(--card2);min-height:42px;
+    color:var(--ink);font:700 14px/1 var(--display);letter-spacing:.12em;
+    text-transform:uppercase;cursor:pointer;transition:.16s;text-decoration:none;
+    clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+  }
+  .btn:hover{border-color:rgba(255,255,255,.3);background:#1c212c;text-decoration:none}
+  .btn.primary{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 24px rgba(255,46,77,.35)}
+  .btn.primary:hover{background:var(--red-strong);border-color:var(--red-strong)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+  .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .btn .spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .val-source-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .val-summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .vstat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-left:3px solid var(--red);padding:9px 14px 8px;min-width:104px;flex:1 1 104px}
+  .vstat .k{font:700 10.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .vstat .v{font:700 18px/1.25 var(--mono);font-variant-numeric:tabular-nums;margin-top:4px;overflow-wrap:anywhere}
+  .val-msg{font:500 11.5px/1.6 var(--mono);margin:12px 0 0;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .val-msg.err{color:#ff7a88}
+  .val-scroll{max-height:440px;overflow:auto;border:1px solid var(--line);background:rgba(0,0,0,.18);-webkit-overflow-scrolling:touch}
+  .val-scroll table{min-width:640px}
+  .val-scroll thead th{position:sticky;top:0;background:#151922;z-index:1}
+  .val-empty{padding:26px 14px;text-align:center;color:var(--muted);font:500 12px/1.7 var(--mono);border:1px dashed var(--line);background:rgba(255,255,255,.02)}
+  .val-empty .btn{margin-top:12px}
+
+  code{font-family:var(--mono);font-size:12px;color:var(--accent);background:rgba(184,255,44,.08);padding:1px 5px}
+  .screen-status{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:70px 24px;text-align:center;color:var(--muted);font:500 13px/1.6 var(--mono);letter-spacing:.04em}
+  .screen-status .spinner{width:26px;height:26px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  .error-card{max-width:640px;margin:40px auto;padding:24px;border:1px solid rgba(255,59,78,.4);border-left:4px solid var(--bad);background:var(--bad-soft);color:#ffd9de}
+  .error-card h2{font:italic 700 24px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0 0 8px;color:#fff}
+  .error-card p{margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#e8c6cb}
+  .error-card code{color:#fff;background:rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="nav-shell">
+  <header class="site-nav">
+    <a class="brand" href="/" aria-label="Car Price Predictor home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 15h18l-1.6-5.2A3.2 3.2 0 0 0 16.3 7.5H7.7a3.2 3.2 0 0 0-3.1 2.3L3 15z" fill="#fff"/><circle cx="7.5" cy="16.5" r="2" fill="#090a0d"/><circle cx="16.5" cy="16.5" r="2" fill="#090a0d"/><path d="M2 20h20" stroke="#b8ff2c" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-name">Car Price <b>Predictor</b></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      Menu
+    </button>
+    <nav id="nav-links" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/#calculator">Calculator</a>
+      <a href="/dashboard" aria-current="page">Dashboard</a>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#accuracy">Accuracy</a>
+    </nav>
+  </header>
+</div>
+
+<div class="wrap">
+<main id="main">
+  <header class="top">
+    <div>
+      <div class="eyebrow">PakWheels · price predictor · telemetry</div>
+      <h1>Model <span>Dashboard</span></h1>
+      <p class="lede">Every number here is measured on the 20% of listings the model never saw while training.
+        Then we check it against real PakWheels asking prices, listing by listing.</p>
+      <div class="meta" id="meta">Loading model metadata…</div>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="/#calculator">← Try the calculator</a>
+    </div>
+  </header>
+
+  <div id="root" class="screen-status" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>Loading dashboard…</span>
+  </div>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">Car Price <b>Predictor</b></div>
+      <p class="footer-note">A machine-learning benchmark for Pakistan's used-car market, trained on public PakWheels listings. Not affiliated with PakWheels.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/#calculator">Calculator</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/#how-it-works">How it works</a>
+      <a href="https://github.com/MansabHashim/car-price-predictor" target="_blank" rel="noopener">GitHub / source ↗</a>
+    </nav>
+  </div>
+  <p class="footer-meta">Independent project · all accuracy numbers measured out-of-fold on held-out listings</p>
+</footer>
+
+<script src="/static/site.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const PKR = new Intl.NumberFormat('en-PK', {maximumFractionDigits: 0});
+const pct = (x, d=1) => (+x*100).toFixed(d) + '%';
+const shortPkr = n => {
+  n = +n;
+  if (!isFinite(n)) return '—';
+  if (n >= 1e7) return 'PKR ' + (n/1e7).toFixed(n >= 1e8 ? 1 : 2) + ' crore';
+  if (n >= 1e5) return 'PKR ' + (n/1e5).toFixed(n >= 1e6 ? 0 : 1) + ' lac';
+  return 'PKR ' + PKR.format(Math.round(n));
+};
+const fullPkr = n => 'PKR ' + PKR.format(Math.round(n));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateLabel = iso => {
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso || '—');
+  return d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) + ' ' +
+         d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+};
+
+/* dark telemetry palette for SVG charts */
+const C = {
+  good:'#b8ff2c', warn:'#ffb020', bad:'#ff3b4e', blue:'#4cc9ff',
+  ink:'#f2f5fa', muted:'#9aa5b8', axis:'#c0c8d6',
+  grid:'rgba(255,255,255,.08)', diag:'rgba(255,255,255,.4)'
+};
+
+let DASH = null, VAL = null, VAL_LIVE = null, VAL_VIEW = 'holdout', LIVE_BUSY = false;
+let LIVE_POLL = null;
+
+/* ---------- lazy rendering for below-the-fold sections ---------- */
+function lazyCall(el, fn){
+  if (!el) { try{ fn(); }catch(e){ console.error(e); } return; }
+  if (!('IntersectionObserver' in window)) { safeCall(el, fn); return; }
+  const obs = new IntersectionObserver((entries) => {
+    if (entries.some(e => e.isIntersecting)){ obs.disconnect(); safeCall(el, fn); }
+  }, {rootMargin: '280px 0px'});
+  obs.observe(el);
+}
+function safeCall(el, fn){
+  try{ fn(); }catch(e){
+    console.error(e);
+    const box = el.querySelector('.chart-scroll, .table-scroll, [data-chart]');
+    if (box) box.innerHTML = `<div class="placeholder-msg">Could not render this section: ${esc(e.message)}</div>`;
+  }
+}
+
+async function boot(){
+  const root = $('root');
+  root.className = 'screen-status';
+  root.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Loading dashboard…</span>';
+  try{
+    const [dRes, vRes, lvRes] = await Promise.all([
+      fetch('/api/dashboard'),
+      fetch('/api/validation').catch(() => null),
+      fetch('/api/validation/live').catch(() => null)
+    ]);
+    if (!dRes.ok){
+      let msg = 'HTTP ' + dRes.status;
+      try{ const j = await dRes.json(); msg = j.detail || msg; }catch(_){}
+      throw new Error(msg);
+    }
+    DASH = await dRes.json();
+    VAL = (vRes && vRes.ok) ? await vRes.json() : null;
+    VAL_LIVE = (lvRes && lvRes.ok) ? await lvRes.json() : null;
+    render();
+    startLivePolling();
+  }catch(e){
+    showFatal(e);
+  }
+}
+
+function showFatal(e){
+  const root = $('root');
+  root.className = '';
+  root.innerHTML = `<div class="error-card" role="alert">
+    <h2>Dashboard data unavailable</h2>
+    <p>${esc(e && e.message ? e.message : e)}</p>
+    <p>If you are running the app locally, build the report first with <code>python -m carpred.dashboard</code>, then try again.</p>
+    <button class="btn primary" id="retry-load" type="button">Retry loading</button>
+  </div>`;
+  $('meta').textContent = '';
+  $('retry-load').onclick = boot;
+}
+
+function render(){
+  const m = DASH.metrics, h = m.holdout, b = m.baseline_holdout, cv = m.cv5_mean;
+  $('meta').textContent = `Model trained ${dateLabel(m.trained_at)} UTC · ` +
+    `${PKR.format(m.n_rows)} listings · ${m.n_features} features` +
+    (m.n_members ? ` · ${m.n_members}-model ensemble (${(m.member_objectives||[]).join(', ')})` : '') +
+    ` · best iteration ${m.best_iteration}`;
+
+  const headline =
+    `<b>${pct(h.median_ape)}</b> median error<span class="sep">·</span>` +
+    `<b>${pct(h.within_20pct,0)}</b> within ±20%<span class="sep">·</span>` +
+    `<b>${m.improvement_mae_pct_vs_baseline.toFixed(1)}%</b> lower MAE than baseline`;
+  const oneLiner = `In plain English: half of all used cars are priced within ${pct(h.median_ape)}, ` +
+    `${pct(h.within_20pct,0)} come within ±20%, and the model beats the simple ` +
+    `"median price of the same make-model-year" benchmark by ${m.improvement_mae_pct_vs_baseline.toFixed(1)}% on error.`;
+
+  const root = $('root');
+  root.className = '';
+  root.innerHTML = `
+    <section class="hero-summary" aria-labelledby="summary-headline">
+      <p class="one-liner">${esc(oneLiner)}</p>
+      <h2 class="headline" id="summary-headline">${headline}</h2>
+      <p class="headline-note">Evaluated on <b>${PKR.format(DASH.n_test)}</b> held-out listings the model never saw during training ·
+        MAE <b>${shortPkr(h.mae)}</b> vs baseline <b>${shortPkr(b.mae)}</b> ·
+        median error <b>${pct(h.median_ape)}</b> vs baseline <b>${pct(b.median_ape)}</b>.</p>
+    </section>
+
+    <div class="tiles">
+      <div class="tile good"><div class="k">Median error</div><div class="v">${pct(h.median_ape)}</div><div class="s">half of cars within ±${pct(h.median_ape)}</div></div>
+      <div class="tile"><div class="k">Within ±10%</div><div class="v">${pct(h.within_10pct,0)}</div><div class="s">of held-out cars</div></div>
+      <div class="tile"><div class="k">Within ±20%</div><div class="v">${pct(h.within_20pct,0)}</div><div class="s">of held-out cars</div></div>
+      <div class="tile"><div class="k">Mean abs. error</div><div class="v">${shortPkr(h.mae)}</div><div class="s">${fullPkr(h.mae)}</div></div>
+      <div class="tile"><div class="k">R²</div><div class="v">${(+h.r2).toFixed(3)}</div><div class="s">variance explained</div></div>
+      <div class="tile"><div class="k">5-fold CV</div><div class="v">${cv ? pct(cv.median_ape) : '—'}</div><div class="s">${cv ? 'median error across folds' : 'not computed'}</div></div>
+    </div>
+
+    <div class="grid2">
+      <section class="card" id="sec-baseline">
+        <h2>Model vs baseline</h2>
+        <p class="sub">The model against a strong "median price for the same make, model and year" benchmark. Lower error is better; higher coverage is better.</p>
+        <div id="baseline" aria-live="polite"></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>model</span>
+          <span><i style="background:#8b94a5"></i>baseline</span>
+        </div>
+      </section>
+      <section class="card" id="sec-apehist" data-chart>
+        <h2>How far off is a prediction?</h2>
+        <p class="sub">Share of held-out listings by absolute percentage error.</p>
+        <div class="chart-scroll"><div id="apehist"></div></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>within ±10% (match)</span>
+          <span><i style="background:#ffb020"></i>10–20% (close)</span>
+          <span><i style="background:#ff3b4e"></i>more than 20% (miss)</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card" id="sec-scatter" data-chart>
+        <h2>Predicted vs actual asking price</h2>
+        <p class="sub">Each dot is a held-out listing. On the diagonal = exact; above = model over-estimates; below = under-estimates. Log scale.</p>
+        <div class="chart-scroll"><div id="scatter"></div></div>
+      </section>
+      <section class="card" id="sec-calibration" data-chart>
+        <h2>Price-band calibration</h2>
+        <p class="sub">Median predicted vs median actual asking price per price band — are the midpoints unbiased?</p>
+        <div class="chart-scroll"><div id="calibration"></div></div>
+        <div class="legend">
+          <span><i style="background:#6f7a90"></i>median actual</span>
+          <span><i style="background:var(--accent)"></i>median predicted</span>
+          <span>gap = predicted vs actual</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card" id="sec-bands">
+        <h2>Accuracy by price band</h2>
+        <p class="sub">Where is the model most trustworthy? Green bar = share within ±20%; amber under 90%, red under 80%.</p>
+        <div class="table-scroll" id="bands"></div>
+      </section>
+      <section class="card" id="sec-signed" data-chart>
+        <h2>Bias: does it over- or under-price?</h2>
+        <p class="sub">Predicted price relative to the real asking price. Centred on zero is good.</p>
+        <div class="chart-scroll"><div id="signed"></div></div>
+        <div class="chart-note" id="signed-note"></div>
+      </section>
+    </div>
+
+    <div class="grid-wide">
+      <section class="card" id="sec-makes">
+        <h2>Accuracy by make</h2>
+        <p class="sub">Top 15 makes in the holdout, by listing count.</p>
+        <div class="table-scroll" id="makes"></div>
+      </section>
+      <section class="card" id="sec-importance" data-chart>
+        <h2>What drives the price?</h2>
+        <p class="sub">LightGBM feature importance (split count).</p>
+        <div class="chart-scroll"><div id="importance"></div></div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card" id="sec-cities">
+        <h2>Accuracy by city</h2>
+        <p class="sub">Top 12 cities in the holdout.</p>
+        <div class="table-scroll" id="cities"></div>
+      </section>
+      <section class="card" id="sec-coverage">
+        <h2>Enrichment coverage</h2>
+        <p class="sub">Share of held-out listings that carry detail-page facts. More coverage = more signal.</p>
+        <div class="table-scroll" id="coverage"></div>
+      </section>
+    </div>
+
+    <section class="card" id="sec-errors" style="margin-bottom:16px">
+      <h2>Error deep-dive: worst misses</h2>
+      <p class="sub" id="err-summary">The biggest percentage misses in the held-out split, with a link to each real PakWheels listing. Filter by make or price band to inspect a segment.</p>
+      <div class="filters">
+        <label for="err-make">Make</label>
+        <select id="err-make"><option value="">All makes</option></select>
+        <label for="err-band">Price band</label>
+        <select id="err-band"><option value="">All price bands</option></select>
+        <span class="filter-count" id="err-count" aria-live="polite"></span>
+      </div>
+      <div class="table-scroll"><table id="err-table">
+        <caption class="sr-only">Worst held-out prediction misses</caption>
+        <thead><tr><th>Car</th><th>City</th><th>Price band</th><th class="num">Actual</th><th class="num">Predicted</th><th class="num">% off</th><th>Result</th><th>Listing</th></tr></thead>
+        <tbody id="err-body"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card" id="sec-validation" style="margin-bottom:16px">
+      <div class="val-head">
+        <div>
+          <h2>Validate against PakWheels asking prices</h2>
+          <p class="sub">Model prediction vs the real asking price, one listing at a time. Misses are where we dig for improvements.</p>
+        </div>
+        <div class="val-controls">
+          <button class="btn" id="btn-holdout" type="button" aria-pressed="true">Held-out sample</button>
+          <button class="btn" id="btn-live-view" type="button" aria-pressed="false">Last live run</button>
+          <button class="btn primary" id="btn-live" type="button">Fetch live PakWheels listings</button>
+        </div>
+      </div>
+      <div id="val-body" aria-live="polite"></div>
+      <p class="val-msg" id="val-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="sec-history" data-chart style="margin-bottom:16px">
+      <h2>Model improvement history</h2>
+      <p class="sub">Each run is one <code>python -m carpred.improve</code> pass (data rebuild → tuning → retrain → re-validate). Lines plot held-out median error and MAE over time.</p>
+      <div id="history-chart" class="chart-scroll wide" style="margin-bottom:14px"></div>
+      <div class="table-scroll" id="history"></div>
+    </section>
+  `;
+
+  // Render immediately-visible pieces, lazy-render the rest as they approach.
+  const tasks = [
+    ['sec-baseline', () => drawBaseline()],
+    ['sec-apehist', () => drawApeHist()],
+    ['sec-scatter', () => drawScatter()],
+    ['sec-calibration', () => drawCalibration()],
+    ['sec-bands', () => drawBands()],
+    ['sec-signed', () => drawSigned()],
+    ['sec-makes', () => drawMakes()],
+    ['sec-importance', () => drawImportance()],
+    ['sec-cities', () => drawCities()],
+    ['sec-coverage', () => drawCoverage()],
+    ['sec-errors', () => setupErrorDeepDive()],
+    ['sec-validation', () => setupValidation()],
+    ['sec-history', () => drawHistory()],
+  ];
+  // top-of-page couple render right away
+  drawBaseline(); drawApeHist();
+  tasks.slice(2).forEach(([id, fn]) => lazyCall($(id), fn));
+}
+
+/* ---------------- charts ---------------- */
+const W = 520, H = 340, PAD = {l: 54, r: 14, t: 14, b: 42};
+
+function svg(w, h, body, label){
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label || 'chart')}" preserveAspectRatio="xMidYMid meet"><title>${esc(label || 'chart')}</title>${body}</svg>`;
+}
+function axisText(x, y, t, anchor='middle', size=11, fill=C.muted, extra=''){
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" fill="${fill}" ${extra}>${esc(t)}</text>`;
+}
+
+function drawBaseline(){
+  const m = DASH.metrics, h = m.holdout, b = m.baseline_holdout;
+  const rows = [
+    {title:'Mean absolute error', lower:true, model:h.mae, base:b.mae, fmt:shortPkr,
+     delta: (1 - h.mae/b.mae)*100, deltaTxt:`${((1 - h.mae/b.mae)*100).toFixed(1)}% lower`},
+    {title:'Median error', lower:true, model:h.median_ape, base:b.median_ape, fmt:v => pct(v),
+     delta: (1 - h.median_ape/b.median_ape)*100, deltaTxt:`${((1 - h.median_ape/b.median_ape)*100).toFixed(1)}% lower`},
+    {title:'Within ±10%', lower:false, model:h.within_10pct, base:b.within_10pct, fmt:v => pct(v,0),
+     delta: (h.within_10pct - b.within_10pct)*100, deltaTxt:`+${((h.within_10pct - b.within_10pct)*100).toFixed(1)} pts`},
+    {title:'Within ±20%', lower:false, model:h.within_20pct, base:b.within_20pct, fmt:v => pct(v,0),
+     delta: (h.within_20pct - b.within_20pct)*100, deltaTxt:`+${((h.within_20pct - b.within_20pct)*100).toFixed(1)} pts`},
+  ];
+  $('baseline').innerHTML = rows.map(r => {
+    const max = Math.max(r.model, r.base) || 1;
+    return `<div class="vs-row">
+      <div class="vs-head"><span class="vs-title">${esc(r.title)}</span><span class="vs-delta">${esc(r.deltaTxt)}</span></div>
+      <div class="vs-item model" title="Model: ${esc(r.fmt(r.model))}">
+        <span class="vs-lbl">Model</span>
+        <span class="vs-track"><i class="vs-fill" style="width:${(r.model/max*100).toFixed(1)}%"></i></span>
+        <span class="vs-val">${esc(r.fmt(r.model))}</span>
+      </div>
+      <div class="vs-item baseline" title="Baseline: ${esc(r.fmt(r.base))}">
+        <span class="vs-lbl">Baseline</span>
+        <span class="vs-track"><i class="vs-fill" style="width:${(r.base/max*100).toFixed(1)}%"></i></span>
+        <span class="vs-val">${esc(r.fmt(r.base))}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drawScatter(){
+  const pts = DASH.scatter;
+  if (!pts || !pts.length){ $('scatter').innerHTML = '<div class="placeholder-msg">No scatter data in dashboard.json.</div>'; return; }
+  const vals = pts.flatMap(p => [p.a, p.p]).filter(v => v > 0);
+  const lo = Math.log10(Math.min(...vals) * 0.85);
+  const hi = Math.log10(Math.max(...vals) * 1.15);
+  const x = v => PAD.l + (Math.log10(v) - lo) / (hi - lo) * (W - PAD.l - PAD.r);
+  const y = v => H - PAD.b - (Math.log10(v) - lo) / (hi - lo) * (H - PAD.t - PAD.b);
+  const ticks = [200000, 500000, 1000000, 2000000, 5000000, 10000000, 20000000, 50000000, 100000000];
+  let grid = '';
+  for (const t of ticks){
+    if (Math.log10(t) < lo || Math.log10(t) > hi) continue;
+    const gx = x(t), gy = y(t);
+    grid += `<line x1="${gx}" y1="${PAD.t}" x2="${gx}" y2="${H-PAD.b}" stroke="${C.grid}" stroke-width="1"/>`;
+    grid += `<line x1="${PAD.l}" y1="${gy}" x2="${W-PAD.r}" y2="${gy}" stroke="${C.grid}" stroke-width="1"/>`;
+    grid += axisText(gx, H - PAD.b + 16, shortPkr(t), 'middle', 10, C.muted);
+    grid += axisText(PAD.l - 7, gy + 3.5, shortPkr(t), 'end', 10, C.muted);
+  }
+  const d1 = x(Math.pow(10, lo)), d2 = x(Math.pow(10, hi));
+  const diag = `<line x1="${d1}" y1="${y(Math.pow(10, lo))}" x2="${d2}" y2="${y(Math.pow(10, hi))}" stroke="${C.diag}" stroke-width="1.3" stroke-dasharray="6 4"/>`;
+  const dots = pts.map(p => {
+    const err = Math.abs(p.p - p.a) / p.a;
+    const col = err <= .10 ? C.good : err <= .20 ? C.warn : C.bad;
+    return `<circle cx="${x(p.a).toFixed(1)}" cy="${y(p.p).toFixed(1)}" r="2.7" fill="${col}" opacity=".5"><title>Actual ${shortPkr(p.a)} · Predicted ${shortPkr(p.p)} (${(err*100).toFixed(1)}% off)</title></circle>`;
+  }).join('');
+  const labels =
+    axisText((PAD.l + W - PAD.r)/2, H - 6, 'Actual asking price', 'middle', 11.5, C.axis) +
+    `<text x="14" y="${(PAD.t + H - PAD.b)/2}" text-anchor="middle" font-size="11.5" fill="${C.axis}" transform="rotate(-90 14 ${(PAD.t + H - PAD.b)/2})">Predicted price</text>`;
+  $('scatter').innerHTML = svg(W, H, grid + diag + dots + labels,
+    `Scatter plot of predicted vs actual asking price for ${DASH.n_test} held-out listings; ${pct(DASH.metrics.holdout.within_20pct,0)} within ±20%.`);
+}
+
+function drawApeHist(){
+  const {labels, counts} = DASH.ape_hist;
+  const w = 520, h = 270, pl = 44, pr = 10, pt = 10, pb = 54;
+  const max = Math.max(...counts) || 1;
+  const total = counts.reduce((a,b)=>a+b,0) || 1;
+  const bw = (w - pl - pr) / counts.length;
+  let bars = '';
+  counts.forEach((c, i) => {
+    const bh = c / max * (h - pt - pb);
+    const x = pl + i * bw + bw * .12, y = h - pb - bh, bwid = bw * .76;
+    let col = C.good;
+    if (i >= 4 && i <= 5) col = C.warn;
+    else if (i > 5) col = C.bad;
+    bars += `<rect x="${x}" y="${y}" width="${bwid}" height="${Math.max(bh,0.5)}" rx="1.5" fill="${col}" opacity=".9"><title>${labels[i]}% error: ${PKR.format(c)} listings (${(c/total*100).toFixed(1)}%)</title></rect>`;
+    bars += axisText(x + bwid/2, h - pb + 14, labels[i], 'middle', 9.5, C.muted);
+    if (c / max > .12) bars += axisText(x + bwid/2, y - 4, (c/total*100).toFixed(0) + '%', 'middle', 9.5, C.axis);
+  });
+  const ylines = [0, .25, .5, .75, 1].map(f => {
+    const yy = h - pb - f * (h - pt - pb);
+    return `<line x1="${pl}" y1="${yy}" x2="${w-pr}" y2="${yy}" stroke="${C.grid}"/>` +
+           axisText(pl - 6, yy + 3.5, PKR.format(Math.round(max*f)), 'end', 9.5, C.muted);
+  }).join('');
+  const cap = axisText((pl + w - pr)/2, h - 4, 'Absolute percentage error (%)', 'middle', 11.5, C.axis);
+  $('apehist').innerHTML = svg(w, h, ylines + bars + cap,
+    `Histogram of absolute percentage error across held-out listings: ${pct(DASH.metrics.holdout.within_10pct,0)} within ±10%, ${pct(DASH.metrics.holdout.within_20pct,0)} within ±20%.`);
+}
+
+function calibrationShortLabel(band){
+  return String(band)
+    .replace('under 15 lac', '<15 lac')
+    .replace('15–30 lac', '15–30 lac')
+    .replace('30–60 lac', '30–60 lac')
+    .replace('60 lac – 1.5 cr', '60 lac–1.5 cr')
+    .replace('above 1.5 cr', '>1.5 cr');
+}
+
+function drawCalibration(){
+  const rows = DASH.calibration || [];
+  if (!rows.length){ $('calibration').innerHTML = '<div class="placeholder-msg">No calibration data in dashboard.json.</div>'; return; }
+  const w = 520, h = 280, pl = 50, pr = 12, pt = 28, pb = 58;
+  const max = Math.max(...rows.flatMap(r => [r.actual, r.pred])) || 1;
+  const plotW = w - pl - pr, plotH = h - pt - pb;
+  const groupW = plotW / rows.length;
+  const bw = Math.min(30, groupW * 0.28);
+  let body = '';
+  const yticks = [0, .25, .5, .75, 1];
+  yticks.forEach(f => {
+    const yy = h - pb - f * plotH;
+    body += `<line x1="${pl}" y1="${yy}" x2="${w-pr}" y2="${yy}" stroke="${C.grid}"/>` +
+            axisText(pl - 7, yy + 3.5, shortPkr(max * f), 'end', 9.5, C.muted);
+  });
+  rows.forEach((r, i) => {
+    const cx = pl + groupW * (i + .5);
+    const ha = r.actual / max * plotH, hp = r.pred / max * plotH;
+    const ya = h - pb - ha, yp = h - pb - hp;
+    const gap = (r.pred / r.actual - 1) * 100;
+    const gapCol = Math.abs(gap) <= 5 ? C.good : Math.abs(gap) <= 10 ? C.warn : C.bad;
+    body += `<rect x="${(cx - bw - 2).toFixed(1)}" y="${ya.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(ha,1).toFixed(1)}" rx="1.5" fill="#6f7a90"><title>${esc(r.band)}: median actual ${shortPkr(r.actual)}</title></rect>`;
+    body += `<rect x="${(cx + 2).toFixed(1)}" y="${yp.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hp,1).toFixed(1)}" rx="1.5" fill="${C.good}"><title>${esc(r.band)}: median predicted ${shortPkr(r.pred)}</title></rect>`;
+    body += axisText(cx, Math.min(ya, yp) - 6, `${gap > 0 ? '+' : ''}${gap.toFixed(1)}%`, 'middle', 10.5, gapCol, 'font-weight="700"');
+    const label = calibrationShortLabel(r.band);
+    // split long labels onto two lines
+    let parts = [label];
+    if (label.includes('–')) parts = label.split('–');
+    else if (label.includes(' ')) { const idx = label.indexOf(' '); parts = [label.slice(0, idx), label.slice(idx + 1)]; }
+    parts.forEach((p, k) => {
+      body += axisText(cx, h - pb + 16 + k * 12, p, 'middle', 9.5, C.muted);
+    });
+  });
+  body += axisText((pl + w - pr)/2, 12, 'Median price per band (gap = predicted vs actual)', 'middle', 10.5, C.axis);
+  $('calibration').innerHTML = svg(w, h, body,
+    `Grouped bars of median predicted vs actual price by price band; gaps: ${rows.map(r => r.band + ' ' + ((r.pred/r.actual - 1)*100).toFixed(1) + '%').join(', ')}.`);
+}
+
+function drawBands(){
+  const rows = DASH.by_band || [];
+  if (!rows.length){ $('bands').innerHTML = '<div class="placeholder-msg">No price-band breakdown available.</div>'; return; }
+  let html = `<table><caption class="sr-only">Accuracy by price band</caption><thead><tr><th>Price band</th><th class="num">Cars</th><th>Within ±20%</th><th class="num">Median error</th><th class="num">Median price</th></tr></thead><tbody>`;
+  for (const r of rows){
+    const cls = r.within_20pct >= .9 ? '' : r.within_20pct >= .8 ? 'warn' : 'bad';
+    html += `<tr>
+      <td><b>${esc(r.group)}</b></td>
+      <td class="num">${PKR.format(r.n)}</td>
+      <td class="bar-cell"><div class="mini" role="img" aria-label="${(r.within_20pct*100).toFixed(0)}% within ±20%"><i class="${cls}" style="width:${(r.within_20pct*100).toFixed(0)}%"></i></div></td>
+      <td class="num">${pct(r.median_ape)}</td>
+      <td class="num" title="${esc(fullPkr(r.median_actual))}">${shortPkr(r.median_actual)}</td>
+    </tr>`;
+  }
+  html += `</tbody></table>`;
+  $('bands').innerHTML = html;
+}
+
+function drawSigned(){
+  const {labels, counts} = DASH.signed_hist;
+  const w = 520, h = 270, pl = 44, pr = 10, pt = 14, pb = 58;
+  const max = Math.max(...counts) || 1;
+  const total = counts.reduce((a,b)=>a+b,0) || 1;
+  const bw = (w - pl - pr) / counts.length;
+  const base = h - pb;
+  let bars = '';
+  counts.forEach((c, i) => {
+    const bh = c / max * (h - pt - pb);
+    const x = pl + i * bw + bw * .1, bwid = bw * .8;
+    const label = labels[i];
+    const col = label.startsWith('-') ? C.blue : C.good;
+    bars += `<rect x="${x}" y="${base - bh}" width="${bwid}" height="${Math.max(bh,0.5)}" rx="1.5" fill="${col}" opacity=".85"><title>${label}%: ${PKR.format(c)} listings (${(c/total*100).toFixed(1)}%)</title></rect>`;
+    if (i % 2 === 0) bars += axisText(x + bwid/2, base + 14, label.replace('..', ' to '), 'middle', 8.5, C.muted);
+  });
+  const zero = labels.findIndex(l => l.startsWith('0..'));
+  const zx = pl + (zero + .5) * bw;
+  const zline = `<line x1="${zx}" y1="${pt}" x2="${zx}" y2="${base}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>`;
+  const ylines = [0, .5, 1].map(f => {
+    const yy = base - f * (h - pt - pb);
+    return `<line x1="${pl}" y1="${yy}" x2="${w-pr}" y2="${yy}" stroke="${C.grid}"/>` +
+           axisText(pl - 6, yy + 3.5, PKR.format(Math.round(max*f)), 'end', 9.5, C.muted);
+  }).join('');
+  $('signed').innerHTML = svg(w, h, ylines + zline + bars + axisText((pl + w - pr)/2, h - 5, 'Predicted vs actual asking price (%)', 'middle', 11.5, C.axis),
+    `Histogram of signed prediction bias; negative means the model priced below the asking price.`);
+  const neg = counts.slice(0, zero).reduce((a,b)=>a+b,0), pos = counts.slice(zero+1).reduce((a,b)=>a+b,0);
+  $('signed-note').textContent = `Model prices below the asking price on ${(neg/total*100).toFixed(1)}% of cars, above on ${(pos/total*100).toFixed(1)}%.`;
+}
+
+function breakdownTable(el, rows, labelHead, minWidth){
+  if (!rows || !rows.length){ el.innerHTML = '<div class="placeholder-msg">No breakdown available.</div>'; return; }
+  let html = `<table style="min-width:${minWidth || 420}px"><caption class="sr-only">Accuracy by ${esc(labelHead.toLowerCase())}</caption><thead><tr><th>${esc(labelHead)}</th><th class="num">Cars</th><th>Within ±20%</th><th class="num">Median error</th></tr></thead><tbody>`;
+  for (const r of rows){
+    const cls = r.within_20pct >= .9 ? '' : r.within_20pct >= .8 ? 'warn' : 'bad';
+    html += `<tr>
+      <td><b>${esc(r.group)}</b></td>
+      <td class="num">${PKR.format(r.n)}</td>
+      <td class="bar-cell"><div class="mini" role="img" aria-label="${(r.within_20pct*100).toFixed(0)}% within ±20%"><i class="${cls}" style="width:${(r.within_20pct*100).toFixed(0)}%"></i></div></td>
+      <td class="num">${pct(r.median_ape)}</td>
+    </tr>`;
+  }
+  html += `</tbody></table>`;
+  el.innerHTML = html;
+}
+function drawMakes(){ breakdownTable($('makes'), DASH.by_make, 'Make', 440); }
+function drawCities(){ breakdownTable($('cities'), DASH.by_city, 'City', 440); }
+
+function drawImportance(){
+  const items = Object.entries(DASH.metrics.importance || {}).slice(0, 14);
+  if (!items.length){ $('importance').innerHTML = '<div class="placeholder-msg">No feature importance data.</div>'; return; }
+  const max = Math.max(...items.map(i => i[1])) || 1;
+  const w = 440, rowH = 24, h = items.length * rowH + 8, labelW = 132;
+  let body = '';
+  items.forEach(([feat, val], i) => {
+    const y = i * rowH + 4;
+    const bw = Math.max(2, val / max * (w - labelW - 56));
+    body += axisText(labelW - 8, y + 13, feat, 'end', 11, i < 5 ? C.axis : C.muted);
+    body += `<rect x="${labelW}" y="${y + 3}" width="${bw}" height="14" rx="1.5" fill="${i < 5 ? C.bad : C.good}" opacity="${i < 5 ? .9 : .55}"><title>${esc(feat)}: ${PKR.format(Math.round(val))} splits</title></rect>`;
+    body += axisText(labelW + bw + 6, y + 13.5, PKR.format(Math.round(val)), 'start', 10, C.muted);
+  });
+  $('importance').innerHTML = svg(w, h, body, `Most important model features by split count: ${items.slice(0,5).map(i => i[0]).join(', ')}.`);
+}
+
+function drawCoverage(){
+  const cov = DASH.coverage || {};
+  const labels = {assembly:'Assembly (local/imported)', body_type:'Body type', color:'Colour', registered_in:'Registered in', feature_count:'Feature list'};
+  const entries = Object.entries(cov);
+  if (!entries.length){ $('coverage').innerHTML = '<div class="placeholder-msg">No enrichment coverage data.</div>'; return; }
+  let html = `<table style="min-width:380px"><caption class="sr-only">Detail-page enrichment coverage</caption><thead><tr><th>Detail-page field</th><th>Coverage</th><th class="num">Known for</th></tr></thead><tbody>`;
+  for (const [k, v] of entries){
+    html += `<tr><td>${esc(labels[k] || k)}</td>
+      <td class="bar-cell"><div class="mini" role="img" aria-label="${(v*100).toFixed(0)}% coverage"><i style="width:${(v*100).toFixed(0)}%"></i></div></td>
+      <td class="num">${(v*100).toFixed(0)}%</td></tr>`;
+  }
+  html += `</tbody></table>`;
+  $('coverage').innerHTML = html;
+}
+
+/* ---------------- error deep-dive ---------------- */
+function setupErrorDeepDive(){
+  const rows = DASH.worst_misses || [];
+  const sum = DASH.error_summary;
+  if (!rows.length){
+    $('err-summary').textContent = 'Worst-miss data is not present in dashboard.json yet. Rebuild it with `python -m carpred.dashboard` to enable this table.';
+    return;
+  }
+  if (sum){
+    $('err-summary').textContent = `The ${sum.n_shown} biggest percentage misses out of ${PKR.format(sum.n_miss)} predictions more than 20% off ` +
+      `(from ${PKR.format(sum.n_total)} held-out listings). Each links to the real PakWheels listing. Filter by make or price band.`;
+  }
+  const makeSel = $('err-make'), bandSel = $('err-band');
+  const makes = Array.from(new Set(rows.map(r => r.make))).sort((a,b) => a.localeCompare(b));
+  const bands = [];
+  rows.forEach(r => { if (r.band && !bands.includes(r.band)) bands.push(r.band); });
+  makeSel.innerHTML = '<option value="">All makes</option>' + makes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  bandSel.innerHTML = '<option value="">All price bands</option>' + bands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+  const renderRows = () => {
+    const mk = makeSel.value, bd = bandSel.value;
+    const filtered = rows.filter(r => (!mk || r.make === mk) && (!bd || r.band === bd));
+    $('err-count').textContent = `Showing ${filtered.length} of ${rows.length} worst misses`;
+    if (!filtered.length){
+      $('err-body').innerHTML = `<tr><td colspan="8"><div class="placeholder-msg">No misses match these filters. Try another make or price band.</div></td></tr>`;
+      return;
+    }
+    $('err-body').innerHTML = filtered.map(r => {
+      const sign = r.diff_pct > 0 ? '+' : '';
+      const cls = r.diff_pct > 0 ? 'diff-pos' : 'diff-neg';
+      const chipCls = r.ape <= .10 ? 'match' : r.ape <= .20 ? 'close' : 'miss';
+      const chipTxt = r.ape <= .10 ? 'match' : r.ape <= .20 ? 'close' : 'miss';
+      return `<tr>
+        <td class="err-car"><b>${esc(r.year)} ${esc(r.make)} ${esc(r.model)}</b>${r.variant ? `<small>${esc(r.variant)}</small>` : ''}</td>
+        <td>${esc(r.city || '—')}</td>
+        <td>${esc(r.band || '—')}</td>
+        <td class="num" title="${esc(fullPkr(r.actual))}">${shortPkr(r.actual)}</td>
+        <td class="num" title="${esc(fullPkr(r.predicted))}">${shortPkr(r.predicted)}</td>
+        <td class="num ${cls}" title="Predicted ${Math.abs(r.diff_pct).toFixed(1)}% ${r.diff_pct > 0 ? 'above' : 'below'} asking price">${sign}${r.diff_pct.toFixed(1)}%</td>
+        <td><span class="chip ${chipCls}">${chipTxt}</span></td>
+        <td>${r.url ? `<a class="listing-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">PakWheels ↗</a>` : '—'}</td>
+      </tr>`;
+    }).join('');
+  };
+  makeSel.onchange = renderRows;
+  bandSel.onchange = renderRows;
+  renderRows();
+}
+
+/* ---------------- model history ---------------- */
+function drawHistory(){
+  const histAsc = (DASH.history || []);
+  const hist = histAsc.slice().reverse();
+  const chartEl = $('history-chart');
+  if (!histAsc.length){
+    chartEl.innerHTML = `<div class="placeholder-msg" style="min-width:0">No runs logged yet. Run <code>python -m carpred.improve</code> to tune, retrain, and log a run.</div>`;
+    $('history').innerHTML = '';
+    return;
+  }
+  // line chart: MAE (blue, left axis) and median APE (lime, right axis)
+  const w = 760, h = 270, pl = 74, pr = 64, pt = 28, pb = 50;
+  const plotW = w - pl - pr, plotH = h - pt - pb;
+  const mae = histAsc.map(r => +r.mae);
+  const mape = histAsc.map(r => +r.median_ape);
+  const maes = [Math.min(...mae), Math.max(...mae)];
+  const mapes = [Math.min(...mape), Math.max(...mape)];
+  const padRange = (lo, hi, minPad) => {
+    if (hi - lo < 1e-12) { const p = Math.max(minPad, hi * 0.02); return [lo - p, hi + p]; }
+    const p = (hi - lo) * 0.22; return [lo - p, hi + p];
+  };
+  const [maeLo, maeHi] = padRange(maes[0], maes[1], 5000);
+  const [mapeLo, mapeHi] = padRange(mapes[0], mapes[1], 0.004);
+  const n = histAsc.length;
+  const xAt = i => n === 1 ? pl + plotW/2 : pl + (i / (n - 1)) * plotW;
+  const yMae = v => h - pb - (v - maeLo) / (maeHi - maeLo) * plotH;
+  const yMape = v => h - pb - (v - mapeLo) / (mapeHi - mapeLo) * plotH;
+  let body = '';
+  for (let k = 0; k <= 4; k++){
+    const f = k / 4;
+    const yy = h - pb - f * plotH;
+    const mv = maeLo + f * (maeHi - maeLo);
+    const pv = mapeLo + f * (mapeHi - mapeLo);
+    body += `<line x1="${pl}" y1="${yy}" x2="${w-pr}" y2="${yy}" stroke="${C.grid}"/>`;
+    body += axisText(pl - 9, yy + 3.5, shortPkr(mv), 'end', 10, C.blue);
+    body += axisText(w - pr + 9, yy + 3.5, (pv*100).toFixed(1) + '%', 'start', 10, C.good);
+  }
+  body += axisText(pl - 9, pt - 12, 'MAE', 'end', 10.5, C.blue, 'font-weight="700"');
+  body += axisText(w - pr + 9, pt - 12, 'Median error', 'start', 10.5, C.good, 'font-weight="700"');
+  const maePath = histAsc.map((r, i) => `${i ? 'L' : 'M'}${xAt(i).toFixed(1)},${yMae(+r.mae).toFixed(1)}`).join(' ');
+  const mapePath = histAsc.map((r, i) => `${i ? 'L' : 'M'}${xAt(i).toFixed(1)},${yMape(+r.median_ape).toFixed(1)}`).join(' ');
+  body += `<path d="${maePath}" fill="none" stroke="${C.blue}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  body += `<path d="${mapePath}" fill="none" stroke="${C.good}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  histAsc.forEach((r, i) => {
+    const x = xAt(i);
+    const tip = `${dateLabel(r.trained_at)} · median error ${pct(r.median_ape)} · MAE ${shortPkr(r.mae)} · ±20% ${pct(r.within_20pct,0)} · vs baseline −${(+r.improvement_mae_pct).toFixed(1)}%`;
+    body += `<g><circle cx="${x.toFixed(1)}" cy="${yMae(+r.mae).toFixed(1)}" r="4.5" fill="#0f1218" stroke="${C.blue}" stroke-width="2.2"/><title>${esc(tip)}</title></g>`;
+    body += `<g><circle cx="${x.toFixed(1)}" cy="${yMape(+r.median_ape).toFixed(1)}" r="4.5" fill="#0f1218" stroke="${C.good}" stroke-width="2.2"/><title>${esc(tip)}</title></g>`;
+    // label the latest values directly on the chart
+    if (i === n - 1){
+      body += axisText(x - 8, yMae(+r.mae) - 10, shortPkr(r.mae), 'end', 10.5, C.ink, 'font-weight="700"');
+      body += axisText(x - 8, yMape(+r.median_ape) + 18, pct(r.median_ape), 'end', 10.5, C.ink, 'font-weight="700"');
+    }
+    const d = new Date(r.trained_at);
+    const xlbl = isNaN(d) ? String(r.trained_at) :
+      d.toLocaleDateString('en-GB', {day:'2-digit', month:'short'}) + ' ' +
+      d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+    if (n <= 6 || i % Math.ceil(n / 6) === 0 || i === n - 1){
+      body += axisText(x, h - pb + 18, xlbl, 'middle', 9.5, C.muted);
+    }
+  });
+  body += axisText((pl + plotW)/2, h - 6, 'Training runs (UTC)', 'middle', 11, C.axis);
+  chartEl.innerHTML = svg(w, h, body,
+    `Line chart of held-out MAE and median percentage error across ${n} training runs; latest median error ${pct(histAsc[n-1].median_ape)}, MAE ${shortPkr(histAsc[n-1].mae)}.`);
+
+  let html = `<table><caption class="sr-only">Model improvement history</caption><thead><tr><th>Run (UTC)</th><th class="num">Listings</th><th class="num">Median error</th><th class="num">Within ±10%</th><th class="num">Within ±20%</th><th class="num">MAE</th><th class="num">vs baseline</th></tr></thead><tbody>`;
+  for (const r of hist){
+    html += `<tr>
+      <td>${esc(dateLabel(r.trained_at))}</td>
+      <td class="num">${PKR.format(r.n_rows)}</td>
+      <td class="num"><b>${pct(r.median_ape)}</b></td>
+      <td class="num">${pct(r.within_10pct,0)}</td>
+      <td class="num">${pct(r.within_20pct,0)}</td>
+      <td class="num" title="${esc(fullPkr(r.mae))}">${shortPkr(r.mae)}</td>
+      <td class="num">−${(+r.improvement_mae_pct).toFixed(1)}%</td>
+    </tr>`;
+  }
+  html += `</tbody></table>`;
+  $('history').innerHTML = html;
+}
+
+/* ---------------- validation ---------------- */
+function setupValidation(){
+  $('btn-holdout').onclick = () => { if (VAL){ VAL_VIEW = 'holdout'; renderValidation(); } };
+  $('btn-live-view').onclick = () => { if (VAL_LIVE){ VAL_VIEW = 'live'; renderValidation(); } };
+  $('btn-live').onclick = runLiveValidation;
+  renderValidation();
+}
+
+function setValMessage(text, isErr, busy){
+  const msg = $('val-msg');
+  msg.className = 'val-msg' + (isErr ? ' err' : '');
+  msg.innerHTML = (busy ? '<span class="spinner" aria-hidden="true"></span>' : '') + `<span>${esc(text)}</span>`;
+}
+
+function renderValidation(){
+  const body = $('val-body');
+  const holdBtn = $('btn-holdout'), liveViewBtn = $('btn-live-view');
+  if (!VAL && !VAL_LIVE){
+    body.innerHTML = `<div class="val-empty">
+      No validation yet. Click <b>Fetch live PakWheels listings</b> to compare the model with real asking prices,
+      or run <code>python -m carpred.validate</code> to rebuild the held-out sample.
+      <br><button class="btn" type="button" id="val-retry">Retry loading</button>
+    </div>`;
+    $('val-msg').textContent = '';
+    const r = $('val-retry');
+    if (r) r.onclick = async () => {
+      try{
+        const v = await fetch('/api/validation'); if (v.ok) VAL = await v.json();
+        const lv = await fetch('/api/validation/live'); if (lv.ok) VAL_LIVE = await lv.json();
+        if (!VAL && !VAL_LIVE) throw new Error('validation.json missing — run python -m carpred.validate');
+        renderValidation();
+      }catch(e){ setValMessage(e.message, true, false); }
+    };
+    holdBtn.setAttribute('aria-pressed', 'false');
+    liveViewBtn.disabled = true; liveViewBtn.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  // choose view
+  let view = VAL_VIEW;
+  if (view === 'live' && !VAL_LIVE) view = 'holdout';
+  if (view === 'holdout' && !VAL) view = 'live';
+  VAL_VIEW = view;
+  const v = view === 'live' ? VAL_LIVE : VAL;
+  holdBtn.disabled = !VAL;
+  liveViewBtn.disabled = !VAL_LIVE;
+  holdBtn.setAttribute('aria-pressed', String(view === 'holdout'));
+  liveViewBtn.setAttribute('aria-pressed', String(view === 'live'));
+  liveViewBtn.textContent = 'Last live run' + (VAL_LIVE ? ' · ' + dateLabel(VAL_LIVE.generated_at) : '');
+
+  const s = v.summary;
+  const live = v.source === 'live';
+  const when = dateLabel(v.generated_at);
+  let html = `
+    <div class="val-source-bar">
+      <span class="chip ${live ? 'src-live' : 'src-holdout'}">${live ? 'LIVE PAKWHEELS' : 'HELD-OUT SAMPLE'}</span>
+      <span class="chart-note" style="margin:0">Run ${esc(when)}${live && v.pages ? ` · ${v.pages} fresh search page${v.pages > 1 ? 's' : ''}` : ''}${v.persisted === false ? ' · not persisted (ephemeral storage)' : ''}</span>
+    </div>
+    <div class="val-summary">
+      <div class="vstat"><div class="k">Checked</div><div class="v">${s.n}</div></div>
+      <div class="vstat"><div class="k">Median error</div><div class="v">${pct(s.median_ape)}</div></div>
+      <div class="vstat"><div class="k">MAE</div><div class="v" title="${esc(fullPkr(s.mae || 0))}">${shortPkr(s.mae || 0)}</div></div>
+      <div class="vstat"><div class="k">Match ±10%</div><div class="v" style="color:var(--accent)">${s.match}</div></div>
+      <div class="vstat"><div class="k">Close ±20%</div><div class="v" style="color:var(--warn)">${s.close}</div></div>
+      <div class="vstat"><div class="k">Miss &gt;20%</div><div class="v" style="color:var(--bad)">${s.miss}</div></div>
+    </div>
+    <div class="table-scroll val-scroll"><table>
+      <caption class="sr-only">Validation sample listing predictions vs asking prices</caption>
+      <thead><tr><th>Car</th><th>City</th><th class="num">Asking price</th><th class="num">Model</th><th class="num">Diff</th><th>Result</th><th>Listing</th></tr></thead>
+      <tbody>`;
+  for (const r of (v.rows || [])){
+    const sign = r.diff_pct > 0 ? '+' : '';
+    html += `<tr>
+      <td><b>${esc(r.year)} ${esc(r.make)} ${esc(r.model)}</b>${r.variant && r.variant !== 'None' ? `<div style="font-size:12px;color:var(--muted)">${esc(r.variant)}</div>` : ''}</td>
+      <td>${esc(r.city || '—')}</td>
+      <td class="num" title="${esc(fullPkr(r.actual))}">${shortPkr(r.actual)}</td>
+      <td class="num" title="${esc(fullPkr(r.predicted))}">${shortPkr(r.predicted)}</td>
+      <td class="num">${sign}${(+r.diff_pct).toFixed(1)}%</td>
+      <td><span class="chip ${esc(r.status)}">${esc(r.status)}</span></td>
+      <td>${r.url ? `<a class="listing-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">PakWheels ↗</a>` : ''}</td>
+    </tr>`;
+  }
+  html += `</tbody></table></div>`;
+  body.innerHTML = html;
+
+  if (!LIVE_BUSY){
+    if (live){
+      setValMessage(`Fresh live comparison: the model was scored against ${s.n} current PakWheels listings on ${when}.`, false, false);
+    } else {
+      const liveBit = VAL_LIVE ? ` You can also view the last live run (${dateLabel(VAL_LIVE.generated_at)}).` : ' No live run has been fetched yet.';
+      setValMessage(`Sampled from the 20% holdout the model never saw during training.${liveBit}`, false, false);
+    }
+  }
+}
+
+async function runLiveValidation(){
+  if (LIVE_BUSY) return;
+  LIVE_BUSY = true;
+  const btn = $('btn-live');
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Fetching…</span>';
+  setValMessage('Fetching fresh PakWheels listings and scoring the model… this usually takes 10–30 seconds.', false, true);
+  try{
+    const res = await fetch('/api/validate-live?pages=2', {method:'POST'});
+    if (!res.ok){
+      let msg = 'HTTP ' + res.status;
+      try{ const j = await res.json(); msg = j.detail || msg; }catch(_){}
+      throw new Error(msg);
+    }
+    VAL_LIVE = await res.json();
+    VAL_VIEW = 'live';
+    LIVE_BUSY = false;
+    renderValidation();
+    const s = VAL_LIVE.summary;
+    setValMessage(`Live validation complete — ${s.n} fresh listings checked, median error ${pct(s.median_ape)}, ${pct(s.within_20pct,0)} within ±20%.`, false, false);
+  }catch(e){
+    LIVE_BUSY = false;
+    const fallback = VAL_LIVE ? ` Showing the previous live run (${dateLabel(VAL_LIVE.generated_at)}).` : '';
+    setValMessage('Live validation failed: ' + e.message + ' (PakWheels may be rate-limiting this IP — try again shortly or use the held-out sample).' + fallback, true, false);
+  }finally{
+    LIVE_BUSY = false;
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+  }
+}
+
+/* Auto-refresh if another tab/finisher updates the persisted live result. */
+function startLivePolling(){
+  if (LIVE_POLL) clearInterval(LIVE_POLL);
+  LIVE_POLL = setInterval(async () => {
+    if (LIVE_BUSY || document.hidden) return;
+    try{
+      const res = await fetch('/api/validation/live');
+      if (!res.ok) return;
+      const fresh = await res.json();
+      if (!VAL_LIVE || (fresh.generated_at && fresh.generated_at !== VAL_LIVE.generated_at)){
+        VAL_LIVE = fresh;
+        if ($('val-body') && $('val-body').innerHTML.trim()) renderValidation();
+      }
+    }catch(e){}
+  }, 20000);
+}
+
+boot();
+</script>
+</body>
+</html>

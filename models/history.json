@@ -1,0 +1,178 @@
+[
+  {
+    "trained_at": "2026-12-16T21:55:25+00:00",
+    "n_rows": 70296,
+    "median_ape": 0.0518854707364928,
+    "within_10pct": 0.7333570412517781,
+    "within_20pct": 0.9108819345661451,
+    "mae": 354063.41458395723,
+    "r2": 0.9376647047876369,
+    "baseline_mae": 449477.1189544808,
+    "improvement_mae_pct": 21.22771112186164,
+    "params": {
+      "objective": "regression_l1",
+      "n_estimators": 3000,
+      "learning_rate": 0.03,
+      "num_leaves": 96,
+      "min_child_samples": 20,
+      "min_data_per_group": 20,
+      "cat_smooth": 20,
+      "cat_l2": 15,
+      "max_cat_threshold": 64,
+      "subsample": 0.85,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.85,
+      "reg_lambda": 2.0,
+      "random_state": 42,
+      "vocab_min_count": 8
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "median_ape": 0.0518854707364928,
+        "within_20pct": 0.9108819345661451,
+        "mae": 354063.41458395723,
+        "improved": true
+      },
+      {
+        "round": 2,
+        "median_ape": 0.0518854707364928,
+        "within_20pct": 0.9108819345661451,
+        "mae": 354063.41458395723,
+        "improved": false
+      }
+    ]
+  },
+  {
+    "trained_at": "2026-12-16T23:17:36+00:00",
+    "n_rows": 70296,
+    "median_ape": 0.04991324793270675,
+    "within_10pct": 0.744950213371266,
+    "within_20pct": 0.9152204836415363,
+    "mae": 342640.37529218785,
+    "r2": 0.9267181617449493,
+    "baseline_mae": 449477.1189544808,
+    "improvement_mae_pct": 23.769117304748157,
+    "params": {
+      "objective": "huber",
+      "alpha": 0.1,
+      "n_estimators": 3000,
+      "learning_rate": 0.03,
+      "num_leaves": 96,
+      "min_child_samples": 20,
+      "min_data_per_group": 20,
+      "cat_smooth": 20,
+      "cat_l2": 10,
+      "max_cat_threshold": 64,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.85,
+      "reg_lambda": 2.0,
+      "random_state": 42,
+      "vocab_min_count": 12
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "median_ape": 0.051029481415651015,
+        "within_20pct": 0.9163584637268848,
+        "mae": 335730.9896731386,
+        "improved": true
+      },
+      {
+        "round": 2,
+        "median_ape": 0.05059614514106947,
+        "within_20pct": 0.9139402560455192,
+        "mae": 343400.56789306126,
+        "improved": true
+      },
+      {
+        "round": 3,
+        "median_ape": 0.05027031452946641,
+        "within_20pct": 0.9150782361308677,
+        "mae": 341024.9963061206,
+        "improved": true
+      }
+    ]
+  },
+  {
+    "trained_at": "2026-12-16T23:34:57+00:00",
+    "n_rows": 70296,
+    "median_ape": 0.052036231283737536,
+    "within_10pct": 0.7302275960170697,
+    "within_20pct": 0.9090327169274538,
+    "mae": 341560.21385038464,
+    "r2": 0.9439693633058458,
+    "baseline_mae": 449477.1189544808,
+    "improvement_mae_pct": 24.00943241674224,
+    "params": {
+      "objective": "huber",
+      "alpha": 0.1,
+      "n_estimators": 3000,
+      "learning_rate": 0.04,
+      "num_leaves": 96,
+      "min_child_samples": 20,
+      "min_data_per_group": 20,
+      "cat_smooth": 20,
+      "cat_l2": 15,
+      "max_cat_threshold": 64,
+      "subsample": 0.85,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.85,
+      "reg_lambda": 2.0,
+      "random_state": 42,
+      "vocab_min_count": 8
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "median_ape": 0.052560347426942974,
+        "within_20pct": 0.910099573257468,
+        "mae": 341042.48074361944,
+        "improved": true
+      },
+      {
+        "round": 2,
+        "median_ape": 0.052382096949903104,
+        "within_20pct": 0.9075391180654339,
+        "mae": 342459.28751025593,
+        "improved": true
+      }
+    ]
+  },
+  {
+    "trained_at": "2026-12-17T05:12:19+00:00",
+    "n_rows": 70296,
+    "median_ape": 0.05203709406469069,
+    "within_10pct": 0.7329302987197724,
+    "within_20pct": 0.9086059743954481,
+    "mae": 344933.45790860173,
+    "r2": 0.9319269119344757,
+    "baseline_mae": 449477.1189544808,
+    "improvement_mae_pct": 23.258950597764773,
+    "params": {
+      "objective": "huber",
+      "alpha": 0.1,
+      "n_estimators": 3000,
+      "learning_rate": 0.03,
+      "num_leaves": 96,
+      "min_child_samples": 20,
+      "min_data_per_group": 20,
+      "cat_smooth": 20,
+      "cat_l2": 10,
+      "max_cat_threshold": 64,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.85,
+      "reg_lambda": 2.0,
+      "random_state": 42,
+      "vocab_min_count": 12
+    },
+    "rounds": [
+      {
+        "round": 0,
+        "note": "re-run best-known config from history run 2"
+      }
+    ]
+  }
+]

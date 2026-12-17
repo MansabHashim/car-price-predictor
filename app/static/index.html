@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Car Price Predictor Pakistan — Used Car Value Estimator</title>
+<meta name="description" content="Estimate a used car's market price in Pakistan from live PakWheels listings. Enter make, model, year, mileage and city to get an honest price estimate with a realistic range." />
+<meta name="theme-color" content="#090a0d" />
+<link rel="canonical" id="canonical-link" href="https://car-price-predictor.up.railway.app/" />
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Car Price Predictor" />
+<meta property="og:title" content="Car Price Predictor Pakistan — Used Car Value Estimator" />
+<meta property="og:description" content="Estimate a used car's market price in Pakistan from live PakWheels listings, with an honest range and a transparent accuracy dashboard." />
+<meta property="og:url" id="og-url" content="https://car-price-predictor.up.railway.app/" />
+<meta property="og:image" id="og-image" content="https://car-price-predictor.up.railway.app/static/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Car Price Predictor Pakistan — Used Car Value Estimator" />
+<meta name="twitter:description" content="Estimate a used car's market price in Pakistan from live PakWheels listings, with an honest range and a transparent accuracy dashboard." />
+<meta name="twitter:image" id="twitter-image" content="https://car-price-predictor.up.railway.app/static/og.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/site.css" />
+<style>
+  [hidden]{display:none !important}
+  .wrap{max-width:var(--maxw);margin:0 auto}
+  main{padding-top:8px}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:center;padding:54px 0 40px}
+  @media (max-width:920px){.hero{grid-template-columns:1fr;padding:34px 0 28px;gap:26px}}
+  .hero h1{
+    font:italic 800 clamp(42px,6.6vw,78px)/.9 var(--display);
+    text-transform:uppercase;letter-spacing:.005em;margin:0 0 18px;
+  }
+  .hero h1 span{color:var(--red);text-shadow:0 0 40px rgba(255,46,77,.25)}
+  .hero .lede{color:#c4ccd9;max-width:60ch;margin:0;font-size:16px;line-height:1.65}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  .cta{
+    display:inline-flex;align-items:center;gap:8px;padding:14px 20px 12px;border:0;cursor:pointer;
+    font:700 17px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;
+    clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+    transition:background .15s,transform .05s,box-shadow .15s,border-color .15s,color .15s;
+  }
+  .cta:hover{text-decoration:none}
+  .cta:active{transform:translateY(1px)}
+  .cta.primary{background:var(--red);color:#fff;box-shadow:0 0 28px rgba(255,46,77,.34)}
+  .cta.primary:hover{background:var(--red-strong);box-shadow:0 0 36px rgba(255,46,77,.5)}
+  .cta.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+  .cta.ghost:hover{border-color:rgba(255,255,255,.32);background:#1c212c}
+  .hero-points{display:flex;gap:10px 22px;flex-wrap:wrap;list-style:none;padding:0;margin:24px 0 0;color:var(--muted);font-size:12.5px}
+  .hero-points li{display:inline-flex;align-items:center;gap:7px}
+  .hero-points li::before{content:"";width:6px;height:6px;background:var(--accent);transform:rotate(45deg);box-shadow:0 0 10px rgba(184,255,44,.5)}
+
+  /* sample preview card in hero */
+  .hero-card{
+    position:relative;background:linear-gradient(165deg,var(--card2),var(--card) 60%);
+    border:1px solid var(--line);padding:22px 22px 20px;
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+  }
+  .hero-card::after{content:"";position:absolute;top:0;left:0;width:64px;height:3px;background:var(--accent)}
+  .hero-card .hc-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+  .hero-card .hc-tag{font:700 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .hero-card .hc-badge{padding:4px 9px 3px;font:700 11.5px/1.1 var(--display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px rgba(184,255,44,.35);clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+  .hero-card .hc-car{font:italic 700 25px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:18px 0 2px}
+  .hero-card .hc-spec{color:var(--muted);font-size:12.5px;margin:0}
+  .hero-card .hc-price{font:700 clamp(30px,3.6vw,40px)/1.1 var(--mono);letter-spacing:-.03em;color:var(--accent);margin:18px 0 2px;text-shadow:0 0 24px rgba(184,255,44,.28);font-variant-numeric:tabular-nums}
+  .hero-card .hc-sub{color:var(--muted);font:500 12px/1.4 var(--mono)}
+  .hc-range{margin-top:16px}
+  .hc-bar{height:8px;background:linear-gradient(90deg,rgba(184,255,44,.2),var(--accent));box-shadow:0 0 14px rgba(184,255,44,.3);position:relative}
+  .hc-marker{position:absolute;top:-4px;left:44%;width:4px;height:16px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.75)}
+  .hc-labels{display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font:500 11.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+  .hero-card .hc-note{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+
+  /* ---------- shared section headers ---------- */
+  .section{padding:34px 0 8px}
+  .section-head{max-width:72ch;margin-bottom:20px}
+  .section-head h2{font:italic 800 clamp(28px,3.6vw,40px)/.96 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0 0 10px}
+  .section-head h2 span{color:var(--red)}
+  .section-head p{color:var(--muted);margin:0;font-size:14px}
+
+  /* ---------- accuracy strip ---------- */
+  .trust-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 10px}
+  @media (max-width:900px){.trust-strip{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:420px){.trust-strip{grid-template-columns:1fr 1fr;gap:10px}}
+  .trust-item{
+    position:relative;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+    padding:16px 16px 14px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+  }
+  .trust-item::before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,var(--accent),transparent 70%);opacity:.75}
+  .trust-item .k{font:700 12px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .trust-item .v{font:700 clamp(21px,2.2vw,27px)/1.1 var(--mono);letter-spacing:-.03em;margin-top:9px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .trust-item.big .v{color:var(--accent);text-shadow:0 0 22px rgba(184,255,44,.3)}
+  .trust-item .s{font-size:12px;color:var(--muted);margin-top:5px}
+  .trust-note{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 0;color:var(--muted);font-size:12px}
+  .trust-note a{font-weight:600}
+
+  /* ---------- calculator ---------- */
+  .samples{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 16px}
+  .samples-label{font:700 12px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .chip-btn{
+    border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;
+    padding:9px 13px 8px;font:600 12.5px/1 Inter,sans-serif;border-radius:2px;
+    transition:border-color .15s,background .15s,color .15s;
+  }
+  .chip-btn:hover{border-color:var(--accent);background:var(--accent-soft);color:#fff}
+  .chip-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .calc-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}
+  @media (max-width:860px){.calc-grid{grid-template-columns:1fr}}
+  .calc-card{
+    position:relative;background:linear-gradient(170deg,var(--card2),var(--card) 55%);
+    border:1px solid var(--line);padding:22px;min-width:0;
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+  }
+  .calc-card::after{content:"";position:absolute;top:0;left:0;width:56px;height:3px;background:var(--red)}
+  .calc-card.result::after{background:var(--accent)}
+  .calc-card.result{padding:24px 22px 22px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+  @media (max-width:420px){.fields{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field.full{grid-column:1 / -1}
+  label{font:700 12px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  select,input{
+    appearance:none;-webkit-appearance:none;width:100%;padding:12px 13px;border:1px solid var(--line);
+    border-radius:2px;background:rgba(255,255,255,.035);color:var(--ink);
+    font:500 14px/1.2 Inter,sans-serif;transition:border-color .15s,box-shadow .15s,background .15s;
+    min-height:44px;
+  }
+  select{
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
+                     linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 17px) calc(50% - 2px),calc(100% - 12px) calc(50% - 2px);
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px;
+  }
+  select option{background:#151922;color:var(--ink)}
+  input[type=number]{font-family:var(--mono);font-size:13.5px}
+  select:focus,input:focus{outline:none;border-color:var(--accent);background:rgba(184,255,44,.04);box-shadow:0 0 0 3px rgba(184,255,44,.14)}
+  select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  select:disabled,input:disabled{opacity:.55;cursor:wait}
+  .hint{font-size:12px;color:var(--muted)}
+  button.go{
+    margin-top:22px;width:100%;padding:15px 16px 13px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    background:var(--red);color:#fff;font:700 18px/1 var(--display);
+    letter-spacing:.16em;text-transform:uppercase;cursor:pointer;min-height:50px;
+    box-shadow:0 0 26px rgba(255,46,77,.32);
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+    transition:background .15s,transform .05s,opacity .15s,box-shadow .15s;
+  }
+  button.go:hover{background:var(--red-strong);box-shadow:0 0 34px rgba(255,46,77,.5)}
+  button.go:active{transform:translateY(1px)}
+  button.go:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+  .spinner{
+    width:15px;height:15px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+    animation:spin .7s linear infinite;flex-shrink:0;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{color:#ff6b7a;font:500 12.5px/1.5 var(--mono);margin:12px 0 0;display:none}
+  .err.show{display:block}
+  .retry{margin-top:10px}
+
+  .result-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .result .k{font:700 12.5px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;padding:5px 9px 4px;
+    font:700 11px/1.1 var(--mono);letter-spacing:.04em;text-transform:uppercase;
+    color:var(--blue);background:rgba(76,201,255,.1);box-shadow:inset 0 0 0 1px rgba(76,201,255,.3);
+  }
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue)}
+  .price{
+    font:700 clamp(32px,4.2vw,44px)/1.08 var(--mono);letter-spacing:-.03em;
+    margin:16px 0 4px;font-variant-numeric:tabular-nums;color:var(--accent);
+    text-shadow:0 0 26px rgba(184,255,44,.3);overflow-wrap:anywhere;
+  }
+  .price .cur{font-size:.48em;letter-spacing:.02em;color:var(--muted);vertical-align:.28em;margin-right:.18em}
+  .lac{color:var(--muted);font:500 12.5px/1.4 var(--mono);letter-spacing:.02em;min-height:18px}
+  .skeleton{display:inline-block;height:14px;width:140px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  .range{margin-top:20px}
+  .range-bar{position:relative;height:10px;background:rgba(255,255,255,.07);overflow:visible;border-radius:1px}
+  .range-fill{position:absolute;left:0;top:0;height:100%;width:100%;background:linear-gradient(90deg,rgba(184,255,44,.25),var(--accent));box-shadow:0 0 14px rgba(184,255,44,.3)}
+  .range-marker{position:absolute;top:-5px;width:4px;height:20px;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.8);transform:translateX(-50%)}
+  .range.low .range-fill{background:linear-gradient(90deg,rgba(255,59,78,.25),var(--bad));box-shadow:0 0 14px rgba(255,59,78,.3)}
+  .range.medium .range-fill{background:linear-gradient(90deg,rgba(255,176,32,.25),var(--warn));box-shadow:0 0 14px rgba(255,176,32,.3)}
+  .range-labels{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font:500 12px/1.35 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+  .range-labels small{display:block;font:700 10.5px/1 var(--display);letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .range-labels b{color:var(--ink);font-weight:600}
+  .range-labels .right{text-align:right}
+  .result-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .pill{
+    display:inline-block;padding:5px 12px 4px;
+    font:700 12.5px/1.1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+    background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(184,255,44,.35);
+    clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);
+  }
+  .pill.medium{background:var(--warn-soft);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(255,176,32,.35)}
+  .pill.low{background:var(--bad-soft);color:var(--bad);box-shadow:inset 0 0 0 1px rgba(255,59,78,.35)}
+  .ts{font:500 11px/1.4 var(--mono);color:var(--muted)}
+  .divider{height:1px;background:var(--line);margin:20px 0}
+  .stats{margin:0;padding:0}
+  .stat{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12.5px;color:var(--muted);padding:7px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+  .stat:last-of-type{border-bottom:0}
+  .stat dt{margin:0}
+  .stat dd{margin:0;color:var(--ink);font:600 12px/1.4 var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+  .disclaimer{margin-top:16px;font-size:12px;line-height:1.55;color:var(--muted);border-left:3px solid var(--red);background:var(--red-soft);padding:10px 12px}
+  .result-error{padding:14px;border:1px solid rgba(255,59,78,.4);background:var(--bad-soft);color:#ffd7dc;font-size:13px;margin-top:14px}
+
+  /* ---------- how it works ---------- */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media (max-width:920px){.steps{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.steps{grid-template-columns:1fr}}
+  .step{
+    position:relative;background:linear-gradient(165deg,var(--card2),var(--card) 60%);
+    border:1px solid var(--line);padding:20px 18px 18px;
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+  }
+  .step .num{position:absolute;right:14px;top:10px;font:italic 800 34px/1 var(--display);color:rgba(255,255,255,.08)}
+  .step .ico{display:inline-grid;place-items:center;width:40px;height:40px;background:var(--accent-soft);box-shadow:inset 0 0 0 1px rgba(184,255,44,.25);margin-bottom:14px}
+  .step .ico svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .step h3{font:italic 700 20px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0 0 7px}
+  .step p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+
+  /* ---------- faq ---------- */
+  .faq{max-width:860px}
+  .faq details{border:1px solid var(--line);background:linear-gradient(165deg,var(--card2),var(--card) 70%);margin-bottom:10px}
+  .faq summary{
+    cursor:pointer;list-style:none;padding:16px 44px 16px 18px;position:relative;
+    font:600 14.5px/1.45 Inter,sans-serif;color:var(--ink);
+  }
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{
+    content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);
+    font:700 22px/1 var(--display);color:var(--accent);
+  }
+  .faq details[open] summary::after{content:"–"}
+  .faq summary:hover{background:rgba(255,255,255,.025)}
+  .faq .faq-body{padding:0 18px 16px;color:var(--muted);font-size:13.5px;line-height:1.65}
+  .faq .faq-body p{margin:0 0 8px}
+  .faq .faq-body p:last-child{margin:0}
+  .faq .faq-body strong{color:#e6ebf3}
+  .legal{margin-top:18px;font-size:12.5px;line-height:1.65;color:var(--muted);border-left:3px solid var(--red);background:var(--red-soft);padding:13px 15px;max-width:860px}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="nav-shell">
+  <header class="site-nav">
+    <a class="brand" href="/" aria-label="Car Price Predictor home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 15h18l-1.6-5.2A3.2 3.2 0 0 0 16.3 7.5H7.7a3.2 3.2 0 0 0-3.1 2.3L3 15z" fill="#fff"/><circle cx="7.5" cy="16.5" r="2" fill="#090a0d"/><circle cx="16.5" cy="16.5" r="2" fill="#090a0d"/><path d="M2 20h20" stroke="#b8ff2c" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-name">Car Price <b>Predictor</b></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      Menu
+    </button>
+    <nav id="nav-links" aria-label="Primary">
+      <a href="#top" data-section="top" class="active" aria-current="page">Home</a>
+      <a href="#calculator" data-section="calculator">Calculator</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="#how-it-works" data-section="how-it-works">How it works</a>
+      <a href="#accuracy" data-section="accuracy">Accuracy</a>
+    </nav>
+  </header>
+</div>
+
+<div class="wrap">
+<main id="main">
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div>
+      <div class="eyebrow">Pakistan · used cars · price calculator</div>
+      <h1 id="hero-title">Know what a used car is <span>really worth.</span></h1>
+      <p class="lede">Estimate a used car's market price in Pakistan from live PakWheels listings.
+        Enter the specs and get an honest price estimate with a realistic range — not a
+        single made-up number.</p>
+      <div class="hero-cta">
+        <a class="cta primary" href="#calculator">Estimate my car →</a>
+        <a class="cta ghost" href="#accuracy">See accuracy</a>
+      </div>
+      <ul class="hero-points">
+        <li>Trained on live PakWheels asking prices</li>
+        <li>Honest held-out evaluation</li>
+        <li>No sign-up, no tracking</li>
+      </ul>
+    </div>
+    <aside class="hero-card" aria-label="Illustrative estimate example">
+      <div class="hc-top">
+        <span class="hc-tag">Sample estimate · illustration</span>
+        <span class="hc-badge">Holdout-validated</span>
+      </div>
+      <div class="hc-car">2018 Toyota Corolla Altis 1.6</div>
+      <p class="hc-spec">Automatic · Petrol · 60,000 km · Lahore</p>
+      <div class="hc-price">PKR 48.6 lac</div>
+      <div class="hc-sub">Likely range PKR 44.8 lac – PKR 53.4 lac</div>
+      <div class="hc-range" aria-hidden="true">
+        <div class="hc-bar"><span class="hc-marker"></span></div>
+        <div class="hc-labels"><span>44.8 lac</span><span>48.6 lac estimate</span><span>53.4 lac</span></div>
+      </div>
+      <p class="hc-note">Illustration only — enter your car's specs below for a real estimate.</p>
+    </aside>
+  </section>
+
+  <!-- ============ ACCURACY / TRUST STRIP ============ -->
+  <section id="accuracy" aria-labelledby="accuracy-title">
+    <div class="sr-only"><h2 id="accuracy-title">Model accuracy</h2></div>
+    <div class="trust-strip" aria-busy="true" id="trust-strip">
+      <div class="trust-item big">
+        <div class="k">Median error</div>
+        <div class="v" id="acc-med">—</div>
+        <div class="s" id="acc-med-s">on held-out listings</div>
+      </div>
+      <div class="trust-item">
+        <div class="k">Within ±20%</div>
+        <div class="v" id="acc-20">—</div>
+        <div class="s">of held-out cars</div>
+      </div>
+      <div class="trust-item">
+        <div class="k">Trained on</div>
+        <div class="v" id="acc-n">—</div>
+        <div class="s">live PakWheels listings</div>
+      </div>
+      <div class="trust-item">
+        <div class="k">Last trained</div>
+        <div class="v" id="acc-date" style="font-size:19px;line-height:1.25">—</div>
+        <div class="s"><span id="acc-imp">—</span> lower MAE than baseline</div>
+      </div>
+    </div>
+    <div class="trust-note">
+      <span>Measured on the 20% of listings the model never saw during training. No cherry-picking.</span>
+      <a href="/dashboard">Inspect the full model dashboard →</a>
+    </div>
+  </section>
+
+  <!-- ============ CALCULATOR ============ -->
+  <section class="section" id="calculator" aria-labelledby="calc-title">
+    <div class="section-head">
+      <div class="eyebrow">Price calculator</div>
+      <h2 id="calc-title">Estimate your <span>car's price</span></h2>
+      <p>Pick the make, model and variant, then add the basics. The model compares them with
+        thousands of similar listings to produce an estimate and range.</p>
+    </div>
+
+    <div class="samples" role="group" aria-label="Quick-fill sample cars">
+      <span class="samples-label">Try a sample:</span>
+      <button type="button" class="chip-btn" data-sample
+        data-make="Toyota" data-model="Corolla" data-variant="Altis Automatic 1.6" data-year="2018"
+        data-mileage="60000" data-engine="1600" data-fuel="Petrol" data-transmission="Automatic" data-city="Lahore">2018 Corolla Altis</button>
+      <button type="button" class="chip-btn" data-sample
+        data-make="Suzuki" data-model="Alto" data-variant="VXL AGS" data-year="2022"
+        data-mileage="35000" data-engine="660" data-fuel="Petrol" data-transmission="Automatic" data-city="Islamabad">2022 Suzuki Alto</button>
+      <button type="button" class="chip-btn" data-sample
+        data-make="Honda" data-model="Civic" data-variant="Oriel" data-year="2021"
+        data-mileage="45000" data-engine="1800" data-fuel="Petrol" data-transmission="Automatic" data-city="Karachi">2021 Honda Civic</button>
+    </div>
+
+    <div class="calc-grid">
+      <section class="calc-card" aria-labelledby="form-title">
+        <h3 id="form-title" class="sr-only">Car details</h3>
+        <div class="fields" id="fields">
+          <div class="field">
+            <label for="make">Make</label>
+            <select id="make" disabled aria-describedby="form-status"><option>Loading…</option></select>
+          </div>
+          <div class="field">
+            <label for="model">Model</label>
+            <select id="model" disabled><option>Loading…</option></select>
+          </div>
+          <div class="field full">
+            <label for="variant">Variant</label>
+            <select id="variant" disabled><option>Loading…</option></select>
+          </div>
+          <div class="field">
+            <label for="year">Year</label>
+            <input id="year" type="number" inputmode="numeric" min="1990" max="2030" value="2018" disabled />
+          </div>
+          <div class="field">
+            <label for="mileage">Mileage (km)</label>
+            <input id="mileage" type="number" inputmode="numeric" min="0" step="1000" value="60000" disabled />
+          </div>
+          <div class="field">
+            <label for="engine">Engine (cc)</label>
+            <input id="engine" type="number" inputmode="numeric" min="600" max="8000" step="50" value="1300" disabled />
+          </div>
+          <div class="field">
+            <label for="transmission">Transmission</label>
+            <select id="transmission" disabled><option>Loading…</option></select>
+          </div>
+          <div class="field">
+            <label for="fuel">Fuel</label>
+            <select id="fuel" disabled><option>Loading…</option></select>
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <select id="city" disabled><option>Loading…</option></select>
+          </div>
+        </div>
+        <button class="go" id="go" type="button" disabled>
+          <span class="spinner" id="go-spin" hidden></span><span id="go-label">Estimate price</span>
+        </button>
+        <p class="err" id="err" role="alert" aria-live="assertive"></p>
+        <p class="hint" id="form-status" aria-live="polite" style="margin:10px 0 0">Loading makes, models and cities…</p>
+      </section>
+
+      <aside class="calc-card result" id="result-card" aria-labelledby="result-title">
+        <div class="result-top">
+          <span class="k" id="result-title">Estimated market price</span>
+          <span class="badge" id="source-badge" title="Validated on held-out listings the model never trained on">Holdout-validated model</span>
+        </div>
+        <div class="price" id="price" aria-live="polite"><span class="skeleton" aria-hidden="true" style="width:180px;height:34px"></span><span class="sr-only">Loading estimate</span></div>
+        <div class="lac" id="lac">Enter specs to estimate</div>
+
+        <div class="range" id="range" hidden>
+          <div class="range-bar" aria-hidden="true">
+            <div class="range-fill"></div>
+            <div class="range-marker" id="range-marker" style="left:47%"></div>
+          </div>
+          <div class="range-labels">
+            <span><small>Low</small><b id="low">—</b></span>
+            <span class="right"><small>High</small><b id="high">—</b></span>
+          </div>
+        </div>
+        <div class="result-meta" id="conf" hidden>
+          <span class="pill" id="conf-pill">High confidence</span>
+          <span class="ts" id="ts"></span>
+        </div>
+
+        <div class="divider"></div>
+        <dl class="stats">
+          <div class="stat"><dt>Typical error (MAE)</dt><dd id="m-mae">—</dd></div>
+          <div class="stat"><dt>Median error</dt><dd id="m-med">—</dd></div>
+          <div class="stat"><dt>Within ±20%</dt><dd id="m-20">—</dd></div>
+          <div class="stat"><dt>Trained on</dt><dd id="m-n">—</dd></div>
+        </dl>
+
+        <div class="disclaimer">
+          Trained on PakWheels <em>asking</em> prices, which typically run above final sale prices.
+          Treat this as a benchmark, inspect the car in person, and don't rely on it as financial advice.
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="section" id="how-it-works" aria-labelledby="how-title">
+    <div class="section-head">
+      <div class="eyebrow">How it works</div>
+      <h2 id="how-title">From specs to a <span>sensible range</span></h2>
+      <p>Four steps, no black box: the same model and numbers are shown on the dashboard.</p>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <span class="num" aria-hidden="true">01</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+        <h3>Enter the specs</h3>
+        <p>Make, model, variant, year, mileage, engine, fuel, transmission and city.</p>
+      </article>
+      <article class="step">
+        <span class="num" aria-hidden="true">02</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <h3>Model compares to market</h3>
+        <p>A LightGBM ensemble trained on ~70,000 live PakWheels listings weighs similar cars and specs.</p>
+      </article>
+      <article class="step">
+        <span class="num" aria-hidden="true">03</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+        <h3>Get an honest range</h3>
+        <p>A point estimate plus a low–high range taken from the model's real held-out errors.</p>
+      </article>
+      <article class="step">
+        <span class="num" aria-hidden="true">04</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3>Check the listing</h3>
+        <p>Use the number as a benchmark against the asking price, then check condition and history.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="section-head">
+      <div class="eyebrow">FAQ</div>
+      <h2 id="faq-title">Questions buyers <span>actually ask</span></h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Is this the asking price or the final sale price?</summary>
+        <div class="faq-body"><p>The model is trained on PakWheels <strong>asking prices</strong>. In Pakistan, advertised prices are usually a starting point and final sale prices are often a little lower after inspection and negotiation. Use the estimate as a benchmark for the asking price, then negotiate from there.</p></div>
+      </details>
+      <details>
+        <summary>How accurate is the estimate?</summary>
+        <div class="faq-body"><p>On the 20% of listings the model never saw during training, about half of cars land within the median error shown in the accuracy strip above, and roughly nine in ten land within ±20%. Accuracy varies by price band, make and how common the car is; the <a href="/dashboard">model dashboard</a> breaks it down in detail.</p></div>
+      </details>
+      <details>
+        <summary>What data and model does it use?</summary>
+        <div class="faq-body"><p>It uses live public PakWheels used-car search listings (make, model, variant, year, mileage, engine, fuel, transmission, city and detail-page facts like body type and assembly). The predictor is a LightGBM gradient-boosting ensemble trained on log price with a robust Huber objective, evaluated against a strong "same make-model-year median price" baseline.</p></div>
+      </details>
+      <details>
+        <summary>Does it work for every car?</summary>
+        <div class="faq-body"><p>Common makes and models with plenty of listings are where it shines. Very rare models, classics, heavily modified cars, project cars or unusually optioned cars fall back to broader averages and are less reliable. Estimates also get wider for cheap and luxury cars, which have more pricing spread.</p></div>
+      </details>
+      <details>
+        <summary>Is this financial advice?</summary>
+        <div class="faq-body"><p>No. It is an educational statistical estimate, not a valuation, inspection or financial advice. Always inspect the vehicle, verify documents and ownership, and get a professional mechanical check before buying or selling.</p></div>
+      </details>
+    </div>
+    <p class="legal"><strong>Disclaimer:</strong> This is an independent project, not affiliated with or endorsed by PakWheels. Estimates are based on public asking prices and may be wrong for individual cars. Always inspect a vehicle and verify its documents before any transaction.</p>
+  </section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">Car Price <b>Predictor</b></div>
+      <p class="footer-note">A machine-learning benchmark for Pakistan's used-car market, trained on public PakWheels listings. Not affiliated with PakWheels.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/#calculator">Calculator</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/#how-it-works">How it works</a>
+      <a href="https://github.com/MansabHashim/car-price-predictor" target="_blank" rel="noopener">GitHub / source ↗</a>
+    </nav>
+  </div>
+  <p class="footer-meta">Independent project · asking-price estimates only · not financial advice</p>
+</footer>
+
+<script src="/static/site.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const PKR = new Intl.NumberFormat('en-PK', {maximumFractionDigits: 0});
+let OPTIONS = null;
+let lastEstimateAt = null;
+
+/* ---------- formatting: PKR / lac / crore everywhere ---------- */
+function shortPkr(n){
+  n = +n;
+  if (!isFinite(n)) return '—';
+  if (n >= 1e7) return 'PKR ' + (n/1e7).toFixed(n >= 1e8 ? 1 : 2) + ' crore';
+  if (n >= 1e5) return 'PKR ' + (n/1e5).toFixed(n >= 1e6 ? 0 : 1) + ' lac';
+  return 'PKR ' + PKR.format(Math.round(n));
+}
+function exactPkr(n){ return 'PKR ' + PKR.format(Math.round(n)); }
+function lacCrore(n){
+  n = +n;
+  if (n >= 1e7) return (n/1e7).toFixed(2) + ' crore';
+  if (n >= 1e5) return (n/1e5).toFixed(1) + ' lac';
+  return PKR.format(Math.round(n));
+}
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function setBadge(m){
+  const el = $('source-badge');
+  if (!m) return;
+  const d = new Date(m.trained_at);
+  const dateStr = isNaN(d) ? '' : d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+  el.textContent = 'Holdout-validated' + (dateStr ? ' · ' + dateStr : '');
+  el.title = 'Validated out-of-fold on held-out listings it never trained on · trained ' + (m.trained_at || '');
+}
+
+async function boot(){
+  setFormDisabled(true);
+  $('form-status').textContent = 'Loading makes, models and cities…';
+  try{
+    const r = await fetch('/api/options');
+    if (!r.ok) throw new Error('Options API returned HTTP ' + r.status);
+    OPTIONS = await r.json();
+    fill($('make'), OPTIONS.makes);
+    fill($('city'), OPTIONS.cities);
+    fill($('fuel'), OPTIONS.fuels);
+    fill($('transmission'), OPTIONS.transmissions);
+    $('year').min = OPTIONS.year_min; $('year').max = OPTIONS.year_max;
+    $('make').value = (OPTIONS.makes.includes('Toyota') && 'Toyota') || OPTIONS.makes.find(v => v !== 'Other') || OPTIONS.makes[0];
+    refreshModels();
+    $('make').onchange = refreshModels;
+    $('model').onchange = refreshVariants;
+    $('go').onclick = predict;
+    document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', () => applySample(btn)));
+
+    const m = OPTIONS.metrics;
+    setBadge(m);
+    renderMetrics(m);
+    $('form-status').textContent = 'Ready — adjust the specs and hit Estimate price.';
+    $('form-status').classList.add('sr-only');
+    setFormDisabled(false);
+    $('go').disabled = false;
+    setPriceSkeleton(false);
+    $('lac').textContent = 'Enter specs and press Estimate price';
+  }catch(e){
+    showLoadError(e);
+  }
+}
+
+function renderMetrics(m){
+  const strip = $('trust-strip');
+  strip.setAttribute('aria-busy', 'false');
+  $('acc-med').textContent = (m.median_ape*100).toFixed(1) + '%';
+  $('acc-med-s').textContent = 'half of held-out cars within ±' + (m.median_ape*100).toFixed(1) + '%';
+  $('acc-20').textContent = Math.round(m.within_20pct*100) + '%';
+  $('acc-n').textContent = PKR.format(m.n_rows);
+  const d = new Date(m.trained_at);
+  $('acc-date').textContent = isNaN(d) ? '—' : d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+  $('acc-imp').textContent = (m.improvement_pct != null ? m.improvement_pct.toFixed(0) + '%' : '—');
+  $('m-mae').textContent = shortPkr(m.mae);
+  $('m-mae').title = exactPkr(m.mae);
+  $('m-med').textContent = (m.median_ape*100).toFixed(1) + '% median error';
+  $('m-20').textContent = Math.round(m.within_20pct*100) + '%';
+  $('m-n').textContent = PKR.format(m.n_rows) + ' listings';
+}
+
+function showLoadError(e){
+  setFormDisabled(true);
+  $('err').textContent = 'Could not load the calculator options: ' + (e && e.message ? e.message : e) + '.';
+  $('err').classList.add('show');
+  $('form-status').textContent = '';
+  if (!$('retry-btn')){
+    const b = document.createElement('button');
+    b.id = 'retry-btn'; b.type = 'button'; b.className = 'btn chip-btn retry'; b.textContent = 'Retry loading';
+    b.addEventListener('click', () => { b.remove(); $('err').classList.remove('show'); $('err').textContent=''; boot(); });
+    $('err').insertAdjacentElement('afterend', b);
+  }
+  $('price').textContent = '—';
+  $('lac').textContent = 'Could not load model options. Please retry.';
+  $('range').hidden = true; $('conf').hidden = true;
+}
+
+function setFormDisabled(disabled){
+  ['make','model','variant','year','mileage','engine','transmission','fuel','city'].forEach(id => { $(id).disabled = disabled; });
+  $('go').disabled = disabled;
+}
+function setPriceSkeleton(on){
+  const p = $('price');
+  if (on){
+    p.innerHTML = '<span class="skeleton" aria-hidden="true" style="width:180px;height:34px"></span><span class="sr-only">Loading estimate</span>';
+  } else {
+    p.textContent = '—';
+  }
+}
+function fill(sel, arr){
+  sel.innerHTML = '';
+  (arr || []).forEach(v => { const o = document.createElement('option'); o.textContent = v; o.value = v; sel.appendChild(o); });
+}
+function refreshModels(){
+  const mk = $('make').value;
+  const models = (OPTIONS.models_by_make[mk] || ['Other']);
+  fill($('model'), models);
+  $('model').value = models.find(v => v !== 'Other') || models[0];
+  refreshVariants();
+}
+function refreshVariants(){
+  const key = $('make').value + '|' + $('model').value;
+  const variants = (OPTIONS.variants_by_model && OPTIONS.variants_by_model[key]) || ['Any'];
+  fill($('variant'), variants);
+  $('variant').value = variants[0];
+}
+
+function applySample(btn){
+  if (!OPTIONS) return;
+  document.querySelectorAll('[data-sample]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  const d = btn.dataset;
+  if (OPTIONS.makes.includes(d.make)) $('make').value = d.make;
+  refreshModels();
+  if ((OPTIONS.models_by_make[d.make] || []).includes(d.model)) { $('model').value = d.model; refreshVariants(); }
+  const variants = Array.from($('variant').options).map(o => o.value);
+  const match = variants.find(v => v.toLowerCase().includes((d.variant || '').toLowerCase()));
+  $('variant').value = match || variants[0];
+  $('year').value = d.year;
+  $('mileage').value = d.mileage;
+  $('engine').value = d.engine;
+  if (OPTIONS.fuels.includes(d.fuel)) $('fuel').value = d.fuel;
+  if (OPTIONS.transmissions.includes(d.transmission)) $('transmission').value = d.transmission;
+  if (OPTIONS.cities.includes(d.city)) $('city').value = d.city;
+  predict();
+}
+
+async function predict(){
+  if (!OPTIONS) return;
+  $('err').classList.remove('show'); $('err').textContent = '';
+  const year = +$('year').value;
+  const mileage = +$('mileage').value;
+  if (!Number.isFinite(year) || year < 1990 || year > 2030){ showFormError('Enter a year between 1990 and 2030.'); return; }
+  if (!Number.isFinite(mileage) || mileage < 0){ showFormError('Enter a mileage of 0 km or more.'); return; }
+  const btn = $('go');
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  $('go-spin').hidden = false; $('go-label').textContent = 'Estimating…';
+  $('result-card').setAttribute('aria-busy', 'true');
+  if (!$('range').hidden || $('price').textContent.trim() === '—') $('lac').textContent = 'Asking the model…';
+  const body = {
+    make: $('make').value, model: $('model').value, variant: $('variant').value,
+    year, mileage_km: mileage,
+    engine_cc: +$('engine').value || null,
+    transmission: $('transmission').value, fuel: $('fuel').value,
+    city: $('city').value
+  };
+  try{
+    const res = await fetch('/api/predict', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    if (!res.ok){ let msg = 'HTTP ' + res.status; try{ const j = await res.json(); msg = j.detail || msg; }catch(_){ try{ msg = (await res.text()).slice(0, 160) || msg; }catch(__){} } throw new Error(msg); }
+    const data = await res.json();
+    show(data);
+  }catch(e){
+    showFormError('Could not estimate: ' + (e && e.message ? e.message : e));
+    $('lac').textContent = 'No estimate returned — please retry.';
+  }finally{
+    btn.disabled = false; btn.removeAttribute('aria-busy');
+    $('go-spin').hidden = true; $('go-label').textContent = 'Estimate price';
+    $('result-card').removeAttribute('aria-busy');
+  }
+}
+function showFormError(msg){
+  $('err').textContent = msg; $('err').classList.add('show');
+}
+
+function show(d){
+  $('price').innerHTML = '<span class="cur">PKR</span>' + esc(lacCrore(d.predicted_price));
+  $('lac').textContent = '≈ ' + exactPkr(d.predicted_price) + ' · ' + lacCrore(d.predicted_price);
+  const low = d.low, high = d.high, pred = d.predicted_price;
+  $('low').textContent = lacCrore(low);
+  $('low').title = exactPkr(low);
+  $('high').textContent = lacCrore(high);
+  $('high').title = exactPkr(high);
+  const span = Math.max(high - low, 1);
+  const markerPct = Math.min(97, Math.max(3, (pred - low) / span * 100));
+  $('range-marker').style.left = markerPct.toFixed(1) + '%';
+  $('range').hidden = false;
+  $('range').className = 'range ' + (d.confidence === 'high' ? '' : d.confidence);
+  const pill = $('conf-pill');
+  pill.textContent = d.confidence + ' confidence';
+  pill.className = 'pill ' + (d.confidence === 'high' ? '' : d.confidence);
+  $('conf').hidden = false;
+  lastEstimateAt = new Date();
+  $('ts').textContent = 'Estimated ' + lastEstimateAt.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+}
+
+/* Keep absolute URLs in SEO tags in sync with wherever the site is hosted. */
+(function syncMetaUrls(){
+  try{
+    const origin = window.location.origin;
+    if (!origin || origin === 'null') return;
+    $('canonical-link').href = origin + '/';
+    $('og-url').setAttribute('content', origin + '/');
+    $('og-image').setAttribute('content', origin + '/static/og.png');
+    $('twitter-image').setAttribute('content', origin + '/static/og.png');
+  }catch(e){}
+})();
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+[project]
+name = "carpred"
+version = "0.3.0"
+description = "Pakistan used-car price predictor trained on PakWheels marketplace data"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "lightgbm>=4.5",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "joblib>=1.4",
+    "pyarrow>=17",
+    "pydantic>=2.9",
+    "httpx[http2]>=0.27",
+]
+
+[project.optional-dependencies]
+# HTML parsing for the crawler and live-validation endpoint. The Docker image
+# installs requirements.txt, which includes selectolax so /api/validate-live
+# works out of the box.
+crawler = ["selectolax>=0.3.21"]
+dev = [
+    "pytest>=8",
+    "jupyterlab>=4.2",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "selectolax>=0.3.21",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

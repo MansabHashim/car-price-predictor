@@ -1,0 +1,29 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Crawler data and logs (large, machine-local)
+data/raw/
+data/proxies/
+*.log
+*.pid
+
+# Runtime validation state (rebuilt by the app / scripts)
+models/validation_live.json
+
+# Notebooks / scratch
+notebooks/
+scratch/
+*.ipynb
+.DS_Store
+
+# Processed dataset (derived from data/raw; rebuild with python -m carpred.clean)
+data/processed/
