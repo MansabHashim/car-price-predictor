@@ -64,5 +64,10 @@ METRICS_PATH = MODELS_DIR / "metrics.json"
 HOLDOUT_PATH = MODELS_DIR / "holdout.parquet"
 OPTIONS_PATH = MODELS_DIR / "options.json"
 DASHBOARD_PATH = MODELS_DIR / "dashboard.json"
-VALIDATION_PATH = STATE_DIR / "validation.json"
+# The holdout report is a build artifact produced by training, so it ships with
+# the model and is read from MODELS_DIR — not from STATE_DIR, which differs in
+# the container (CARPRED_STATE_DIR=/app/state) and would hide the baked copy.
+VALIDATION_PATH = MODELS_DIR / "validation.json"
+# Live validation is mutable runtime state; on hosts with an ephemeral
+# filesystem it disappears unless STATE_DIR is a mounted volume.
 VALIDATION_LIVE_PATH = STATE_DIR / "validation_live.json"

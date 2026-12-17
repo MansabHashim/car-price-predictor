@@ -74,3 +74,21 @@ def test_dashboard_and_validation_payloads(client):
     assert val["source"] == "holdout"
     assert val["summary"]["n"] > 0
     assert isinstance(val["rows"], list)
+
+
+def test_holdout_report_is_read_from_models_dir(tmp_path, monkeypatch):
+    """Regression: the container sets CARPRED_STATE_DIR=/app/state, and the baked
+    holdout report must still be found next to the model (it used to 404)."""
+    import importlib
+
+    from carpred import config as cfg
+
+    monkeypatch.setenv("CARPRED_STATE_DIR", str(tmp_path / "state"))
+    try:
+        reloaded = importlib.reload(cfg)
+        assert reloaded.VALIDATION_PATH.parent == reloaded.MODELS_DIR
+        assert reloaded.VALIDATION_PATH.exists()
+        assert reloaded.VALIDATION_LIVE_PATH.parent == tmp_path / "state"
+    finally:
+        monkeypatch.delenv("CARPRED_STATE_DIR", raising=False)
+        importlib.reload(cfg)

@@ -3,13 +3,14 @@
 Roadmap from the current app (working dashboard + calculator) to a public,
 Dockerised site hosted on Railway.
 
-> **Status (2026-12-17):** sections 1, 3, 4 (config + local image) and 6 are
-> done and committed; section 2 is done except the strict accuracy gate
+> **Status (2026-12-17, updated):** sections 1, 3, 4 and 6 are done and
+> committed; section 2 is done except the strict accuracy gate
 > (5.20% median APE vs a ≤5.0% target — honest number in the app's input space,
 > see the note on the gate below); section 5 is prepared (git repo + committed
-> `railway.json`/`Dockerfile`) but **not deployed** because this machine has no
-> Railway CLI or credentials. Everything that can be done locally is verified;
-> the remaining Railway boxes need `railway login` / a connected account.
+> `railway.json`/`Dockerfile`) and the image is now built and smoke-tested
+> locally, but **not deployed** because this machine has no Railway CLI or
+> credentials. The remaining Railway boxes need `railway login` / a connected
+> account.
 
 ## Current state (baseline)
 
@@ -163,11 +164,20 @@ Dockerised site hosted on Railway.
 - [x] **`/api/health`** — used as container `HEALTHCHECK` and Railway health
   check.
 - [x] **`docker-compose.yml`** — local parity service with health check.
-- [ ] **Test locally** — `docker build -t car-price-predictor .` started; Docker
-  Hub layer pulls were ~50 KB/s on this network (base image alone > 5 min) and
-  the build had not finished when this was written. All endpoints it serves were
-  verified against the local uvicorn instance instead (see final check below).
-  Re-run the build/run commands from the README on a normal connection.
+- [x] **Test locally** — image builds in ~2 min on a normal connection
+  (`pip install --retries 10 --timeout 120` added after the earlier stalled
+  build). Container run verified: healthy in ~4 s, `/` 200 (43 KB),
+  `/dashboard` 200 (60 KB), `/api/health` 200, `/api/options` 200 (30 KB),
+  `/api/dashboard` 200 (75 KB), `/api/validation` 200, `/api/predict` sane
+  (2018 Corolla Altis → PKR 46.8 lac, 43.1–51.4 lac, high confidence),
+  `POST /api/validate-live?pages=1` → 32 fresh listings, 7.4% median error,
+  87.5% within ±20%, `persisted: true` to `/app/state`, and the Docker
+  `HEALTHCHECK` reports `healthy`.
+  Fixed while testing: the baked holdout report was served from `STATE_DIR`,
+  which the image sets to `/app/state`, so `/api/validation` 404'd in the
+  container while passing locally. `VALIDATION_PATH` now resolves to
+  `MODELS_DIR` (build artifact) and only live results use `STATE_DIR`; covered
+  by `test_holdout_report_is_read_from_models_dir`.
 - [x] **Artefact strategy** — artifacts baked into the image (48 MB compressed
   model + ~130 KB JSON artifacts); raw dataset not copied; documented in README.
 
