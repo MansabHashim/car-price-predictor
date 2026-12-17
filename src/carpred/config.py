@@ -64,6 +64,10 @@ METRICS_PATH = MODELS_DIR / "metrics.json"
 HOLDOUT_PATH = MODELS_DIR / "holdout.parquet"
 OPTIONS_PATH = MODELS_DIR / "options.json"
 DASHBOARD_PATH = MODELS_DIR / "dashboard.json"
+# Serving copy of the crawled listings (the calculator shows real cars at the
+# predicted price); the 23 MB dataset itself is not shipped.
+LISTINGS_PATH = MODELS_DIR / "listings.parquet"
+LISTINGS_META_PATH = MODELS_DIR / "listings_meta.json"
 # The holdout report is a build artifact produced by training, so it ships with
 # the model and is read from MODELS_DIR — not from STATE_DIR, which differs in
 # the container (CARPRED_STATE_DIR=/app/state) and would hide the baked copy.

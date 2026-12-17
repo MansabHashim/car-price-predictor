@@ -53,6 +53,49 @@ def test_predict(client):
     assert body["input"]["make"] == "Toyota"
 
 
+def test_predict_includes_market_listings(client):
+    payload = {
+        "make": "Toyota", "model": "Corolla", "variant": "GLi 1.3 VVTi",
+        "year": 2018, "mileage_km": 60000, "engine_cc": 1300,
+        "fuel": "Petrol", "transmission": "Manual", "city": "Lahore",
+    }
+    body = client.post("/api/predict", json=payload).json()
+    listings = body["listings"]
+    rows = listings["rows"]
+    assert len(rows) == 10
+    summary = listings["summary"]
+    assert summary["count_in_range"] > 0
+    assert summary["total_indexed"] > 60_000
+    assert summary["snapshot_at"]  # crawl timestamp shown in the UI
+    same = [x for x in rows if x["match"] == "same model"]
+    assert 0 < len(same) <= 6
+    for x in rows:
+        assert x["url"].startswith("https://www.pakwheels.com/used-cars/")
+        assert isinstance(x["price"], int) and x["price"] > 0
+        # anything not flagged in_range must be flagged honestly
+        if not x["in_range"]:
+            assert not (body["low"] <= x["price"] <= body["high"])
+    assert any(body["low"] <= x["price"] <= body["high"] for x in rows)
+
+
+def test_listings_endpoint(client):
+    r = client.get("/api/listings", params={"low": 4_300_000, "high": 5_100_000,
+                                            "make": "Toyota", "model": "Corolla",
+                                            "year": 2018, "city": "Lahore"})
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["rows"]) == 10
+    assert body["summary"]["count_in_range"] > 1_000
+    median = body["summary"]["median_in_range"]
+    assert 4_300_000 <= median <= 5_100_000
+    # every returned listing is a PakWheels ad, and out-of-range ones are rare
+    assert all(r["url"].startswith("https://www.pakwheels.com/used-cars/") for r in body["rows"])
+    assert sum(r["in_range"] for r in body["rows"]) >= 9
+
+    assert client.get("/api/listings", params={"low": 1}).status_code == 422
+    assert client.get("/api/listings").status_code == 422
+
+
 def test_predict_validation_rejects_bad_year(client):
     payload = {
         "make": "Toyota", "model": "Corolla", "year": 1900,

@@ -29,6 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from carpred import config
+from carpred.listings import find_comparables, load_listings, load_listings_meta
 from carpred.predict import load_bundle, predict_one
 
 log = logging.getLogger("carpred.app")
@@ -81,6 +82,11 @@ async def lifespan(_app: FastAPI):
         log.info("model and options preloaded")
     except Exception as exc:  # pragma: no cover - surfaces via /api/health
         log.warning("startup preload failed: %s", exc)
+    try:
+        load_listings()
+        log.info("listings index preloaded")
+    except FileNotFoundError:
+        log.info("no listings index; predictions will omit market comparables")
     yield
 
 
@@ -143,6 +149,26 @@ def options() -> dict:
         raise HTTPException(503, str(exc))
 
 
+def _comparables(payload: dict, result: dict, limit: int = 10) -> dict:
+    """Real listings around a prediction; empty payload if the index is absent."""
+    try:
+        df = load_listings()
+    except FileNotFoundError:
+        return find_comparables(None, result["predicted_price"], result["low"], result["high"])
+    return find_comparables(
+        df,
+        predicted=result["predicted_price"],
+        low=result["low"],
+        high=result["high"],
+        make=payload.get("make"),
+        model=payload.get("model"),
+        year=payload.get("year"),
+        city=payload.get("city"),
+        limit=limit,
+        meta=load_listings_meta(),
+    )
+
+
 @app.post("/api/predict")
 def predict(car: CarInput) -> dict:
     payload = car.model_dump()
@@ -152,7 +178,36 @@ def predict(car: CarInput) -> dict:
         result = predict_one(payload)
     except FileNotFoundError as exc:
         raise HTTPException(503, str(exc))
-    return {"input": car.model_dump(), **result}
+    return {"input": car.model_dump(), **result, "listings": _comparables(payload, result)}
+
+
+@app.get("/api/listings")
+def listings(
+    low: float = Query(gt=0, description="Lower bound of the price range (PKR)"),
+    high: float = Query(gt=0, description="Upper bound of the price range (PKR)"),
+    make: str | None = None,
+    model: str | None = None,
+    year: int | None = Query(default=None, ge=1990, le=2030),
+    city: str | None = None,
+    limit: int = Query(default=10, ge=1, le=30),
+) -> dict:
+    """Real listings whose asking price sits in a range (no prediction needed)."""
+    try:
+        df = load_listings()
+    except FileNotFoundError as exc:
+        raise HTTPException(503, str(exc))
+    return find_comparables(
+        df,
+        predicted=(low + high) / 2,
+        low=low,
+        high=high,
+        make=make,
+        model=model,
+        year=year,
+        city=city,
+        limit=limit,
+        meta=load_listings_meta(),
+    )
 
 
 @app.get("/api/dashboard")

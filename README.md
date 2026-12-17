@@ -22,11 +22,21 @@ for different prices based on condition, urgency and negotiation that no listing
 captures. Treat the estimate as a well-informed benchmark for the *asking*
 price, not a valuation.
 
+**Real cars at that price.** Every estimate is shown alongside the top 10
+actual PakWheels listings whose asking price falls inside the predicted range:
+the count of listings in the range, the median asking price there, a mix of
+direct comparables (same make & model, capped at 6) and the nearest other cars
+that money buys, each linking to the live PakWheels ad. When the range holds
+fewer than 10 cars the nearest-priced cars outside it are shown and labelled
+"just outside". The listings come from the baked crawl snapshot (date shown in
+the panel), not a live scrape on every request, so a seller may have removed an
+ad since; the panel links to PakWheels for current availability.
+
 ### Pages
 
 | Route | What it is |
 | --- | --- |
-| `/` | Landing page: hero, live accuracy strip, sample chips, embedded calculator, how-it-works, FAQ and disclaimer |
+| `/` | Landing page: hero, live accuracy strip, sample chips, embedded calculator with real market listings at the predicted price, how-it-works, FAQ and disclaimer |
 | `/dashboard` | Model dashboard: headline summary, model-vs-baseline bars, APE histogram, calibration, scatter, accuracy slices, worst-miss error deep-dive, live PakWheels validation, model history |
 | `/api/*` | JSON endpoints (see [API](#api)) |
 
@@ -116,6 +126,7 @@ src/carpred/
   train.py      LightGBM ensemble training, CV, baseline, adaptive intervals, metrics
   predict.py    load model, predict with a band-calibrated interval
   options.py    precompute the form option lists -> models/options.json
+  listings.py   listings index + comparable-listing selector for the market panel -> models/listings.parquet
   evaluate.py   error breakdowns by make / price band / city -> report.json
   dashboard.py  dashboard dataset (scatter, histograms, slices, worst misses) -> dashboard.json
   validate.py   held-out + live PakWheels validation -> validation.json / validation_live.json
@@ -126,7 +137,8 @@ app/
   static/dashboard.html  model dashboard
   static/site.css, site.js, favicon.svg, og.png   shared theme, nav, assets
 models/         price_model.joblib, metrics.json, dashboard.json, options.json,
-                validation.json, validation_live.json, holdout.parquet, history.json, report.json
+                listings.parquet, listings_meta.json, validation.json,
+                validation_live.json, holdout.parquet, history.json, report.json
 tests/          pytest suite (features + API contract)
 Dockerfile, .dockerignore, docker-compose.yml, railway.json, requirements.txt
 data/raw/         crawler DB/JSONL/logs (never committed or copied into images)
@@ -170,6 +182,7 @@ notebook tooling into `dev`.
 .venv/bin/python -m carpred.train
 .venv/bin/python -m carpred.dashboard
 .venv/bin/python -m carpred.options      # rebuild models/options.json after data changes
+.venv/bin/python -m carpred.listings     # rebuild models/listings.parquet (market listings shown under the calculator)
 
 # 5. validate against held-out listings, and against live PakWheels pages
 .venv/bin/python -m carpred.validate
@@ -190,7 +203,8 @@ enricher.
 | --- | --- | --- |
 | GET | `/api/health` | `{ok, model, model_exists, model_loaded, started_at}` — used as the container health check |
 | GET | `/api/options` | Makes, models by make, variants by model, cities, fuels, transmissions, year range, and headline metrics. Served from cached `models/options.json` (CSV fallback) |
-| POST | `/api/predict` | Body: `make, model, variant, year, mileage_km, engine_cc, fuel, transmission, city` → `predicted_price, low, high, confidence, model_mae, median_ape, input` |
+| POST | `/api/predict` | Body: `make, model, variant, year, mileage_km, engine_cc, fuel, transmission, city` → `predicted_price, low, high, confidence, model_mae, median_ape, input, listings` |
+| GET | `/api/listings?low=&high=&make=&model=&year=&city=&limit=` | Top real listings in a price range (default 10, max 30): `summary` (count in range, median asking price, snapshot date) + `rows` with ad URL, specs, price, `match` (`same model`/`same make`/`other make`) and `in_range`. Same selector `/api/predict` embeds as `listings` |
 | GET | `/api/dashboard` | Full dashboard dataset (`models/dashboard.json`, ~85 KB) |
 | GET | `/api/validation` | Held-out validation sample (out-of-fold) |
 | GET | `/api/validation/live` | Last persisted live PakWheels validation (404 if none) |
@@ -213,9 +227,12 @@ enricher.
 
 `tests/test_features.py` covers the feature matrix (columns, dtypes, unseen
 categories) and prediction output (sane price, ordered interval, adaptive
-per-band intervals and confidence). `tests/test_api.py` covers the page routes,
-health, options, predict (including 422 validation), dashboard and validation
-payload contracts.
+per-band intervals and confidence). `tests/test_listings.py` covers comparable
+selection (same-model cap, in-range priority, top-up flagged `in_range: false`,
+JSON safety, baked index shape). `tests/test_api.py` covers the page routes,
+health, options, predict (including 422 validation and the embedded listings),
+`/api/listings`, dashboard and validation payload contracts, plus the
+holdout-report path regression.
 
 ## Docker
 
@@ -241,12 +258,14 @@ docker compose up --build
 ### Artifact strategy
 
 Model artifacts stay **inside the image** (simplest, self-contained, ~48 MB
-compressed). The raw crawl dataset and detail-page enrichment table are **not**
-in the image; `/api/options` reads the precomputed `models/options.json`
-(falling back to `data/processed/cars.csv` only in local dev). Live validation
-writes to `CARPRED_STATE_DIR` (`/app/state` in Docker) — on an ephemeral
-container that write is lost on redeploy. Mount a volume at `/app/state` to
-persist it; otherwise the app starts with no live result and the dashboard
+compressed model + ~1.3 MB listings index + ~130 KB of JSON reports). The raw
+crawl dataset and detail-page enrichment table are **not** in the image;
+`/api/options` reads the precomputed `models/options.json` and the calculator
+reads `models/listings.parquet` (a 12-column serving slice of the 70,296
+crawled listings, with the crawl timestamp in `listings_meta.json`).
+Live validation writes to `CARPRED_STATE_DIR` (`/app/state` in Docker) — on an
+ephemeral container that write is lost on redeploy. Mount a volume at `/app/state`
+to persist it; otherwise the app starts with no live result and the dashboard
 falls back to the held-out sample.
 
 ## Deploy on Railway
@@ -309,17 +328,20 @@ auto-deploys `main` when the repo is connected.
 
 ## Local smoke test (already verified)
 
-- `pytest`: 10 passed.
+- `pytest`: 18 passed.
 - `GET /`, `/dashboard`, `/api/health`, `/api/options`, `/api/dashboard`,
   `/api/validation`, `/api/validation/live` → 200; `POST /api/predict` → sane
-  prices; `POST /api/validate-live?pages=2` → 200 in ~8 s, persisted.
-- `dashboard.json` → 84.8 KB; `options.json` → 28.9 KB; `og.png` → 96 KB.
-- Docker: `docker buildx build --check .` reports "Check complete, no warnings
-  found" and `docker compose config` validates. The full `docker build` could
-  not finish on this machine's network: Docker Hub layer downloads ran at
-  ~30–50 KB/s (the 30 MB base layer was still unfinished after 15 minutes) and
-  wheels from files.pythonhosted.org at ~5 KB/s. Re-run the two Docker commands
-  above on a normal connection to complete the local image test.
+  prices plus 10 real listings in the predicted range; `POST /api/validate-live?pages=2`
+  → 200 in ~8 s, persisted.
+- `dashboard.json` → 84.8 KB; `options.json` → 28.9 KB; `listings.parquet` →
+  1.3 MB (70,296 listings, crawl snapshot 2026-12-16 19:59 UTC); `og.png` → 96 KB.
+- Market listings UI checked in headless Chromium at 1440 px and 390 px: card
+  renders 10 linked PakWheels ads under the calculator, no console errors, no
+  horizontal overflow; sampled ad URL returned HTTP 200 from PakWheels.
+- Docker: image builds in ~2 min and was run locally — healthy in ~4 s,
+  `/api/validation` 200, `POST /api/validate-live?pages=1` persisted to
+  `/app/state`, `HEALTHCHECK` → `healthy`. (Rebuild the image after adding the
+  listings index before deploying.)
 
 ## Notes on politeness & legality
 

@@ -205,6 +205,32 @@
   .disclaimer{margin-top:16px;font-size:12px;line-height:1.55;color:var(--muted);border-left:3px solid var(--red);background:var(--red-soft);padding:10px 12px}
   .result-error{padding:14px;border:1px solid rgba(255,59,78,.4);background:var(--bad-soft);color:#ffd7dc;font-size:13px;margin-top:14px}
 
+  /* ---------- market listings under the calculator ---------- */
+  .listings{margin-top:20px}
+  .listings[hidden]{display:none}
+  .listings-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .listings-head h3{font:italic 800 clamp(19px,2.3vw,24px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0 0 6px}
+  .listings-head p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5;max-width:80ch}
+  .listings-head p b{color:var(--ink);font-weight:600}
+  .listing-list{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+  @media (max-width:760px){.listing-list{grid-template-columns:1fr}}
+  .listing{border-bottom:1px solid rgba(255,255,255,.06);min-width:0}
+  .listing a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 8px;color:var(--ink);text-decoration:none;transition:background .15s}
+  .listing a:hover{background:rgba(184,255,44,.05);text-decoration:none}
+  .listing a:hover .l-car{color:var(--accent)}
+  .listing .l-car{font:600 13.5px/1.3 Inter,sans-serif;overflow-wrap:anywhere}
+  .listing .l-meta{grid-column:1;font:500 11.5px/1.45 var(--mono);color:var(--muted);min-width:0;overflow-wrap:anywhere}
+  .listing .l-price{grid-column:2;grid-row:1 / span 2;font:700 13.5px/1.2 var(--mono);color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .listing .tag{display:inline-block;margin-left:7px;padding:2px 7px 1px;font:700 10px/1.25 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft)}
+  .listing .tag.warn{color:var(--warn);background:var(--warn-soft)}
+  @media (max-width:520px){
+    .listing a{padding:9px 4px}
+    .listing .l-meta{font-size:11px}
+    .listing .l-diff{display:none}
+  }
+  .listings-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12.5px}
+  .listings-foot a{font-weight:600}
+
   /* ---------- how it works ---------- */
   .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
   @media (max-width:920px){.steps{grid-template-columns:repeat(2,1fr)}}
@@ -440,6 +466,21 @@
         </div>
       </aside>
     </div>
+
+    <section class="calc-card listings" id="listings-card" hidden aria-labelledby="listings-title">
+      <div class="listings-head">
+        <div>
+          <h3 id="listings-title">Cars on the market at this price</h3>
+          <p id="listings-sub" aria-live="polite"></p>
+        </div>
+        <span class="badge" title="Each row links to the actual PakWheels ad">Real PakWheels ads</span>
+      </div>
+      <ul class="listing-list" id="listing-list" aria-label="Listings in the predicted price range"></ul>
+      <div class="listings-foot">
+        <a id="listings-browse" href="https://www.pakwheels.com/used-cars/search/-/" target="_blank" rel="noopener noreferrer">Browse on PakWheels →</a>
+        <span class="ts" id="listings-snapshot"></span>
+      </div>
+    </section>
   </section>
 
   <!-- ============ HOW IT WORKS ============ -->
@@ -686,6 +727,7 @@ async function predict(){
   btn.disabled = true; btn.setAttribute('aria-busy', 'true');
   $('go-spin').hidden = false; $('go-label').textContent = 'Estimating…';
   $('result-card').setAttribute('aria-busy', 'true');
+  $('listings-card').hidden = true;
   if (!$('range').hidden || $('price').textContent.trim() === '—') $('lac').textContent = 'Asking the model…';
   const body = {
     make: $('make').value, model: $('model').value, variant: $('variant').value,
@@ -733,6 +775,58 @@ function show(d){
   $('conf').hidden = false;
   lastEstimateAt = new Date();
   $('ts').textContent = 'Estimated ' + lastEstimateAt.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  try{ showMarket(d); }catch(e){ console.warn('market listings could not be rendered', e); }
+}
+
+/* ---------- real listings around the predicted range ---------- */
+function pkSlug(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+function pakwheelsBrowse(make, model, city){
+  if (!make || make === 'Other') return 'https://www.pakwheels.com/used-cars/search/-/';
+  let u = 'https://www.pakwheels.com/used-cars/' + pkSlug(make);
+  if (model && model !== 'Other') u += '-' + pkSlug(model);
+  u += '-for-sale';
+  if (city) u += '-in-' + pkSlug(city);
+  return u;
+}
+function showMarket(d){
+  const card = $('listings-card'), L = d.listings;
+  if (!L || !L.rows || !L.rows.length){ card.hidden = true; return; }
+  const s = L.summary || {}, n = s.count_in_range || 0;
+  $('listings-sub').innerHTML = n
+    ? `The model's range <b>PKR ${esc(lacCrore(d.low))} – ${esc(lacCrore(d.high))}</b> matches <b>${PKR.format(n)}</b> listing${n === 1 ? '' : 's'} in our PakWheels crawl` +
+      (s.same_model_in_range ? `, <b>${PKR.format(s.same_model_in_range)}</b> of them the same make &amp; model` : '') +
+      `. Showing the ${L.rows.length} closest${s.median_in_range ? ` · median asking price in range <b>PKR ${esc(lacCrore(s.median_in_range))}</b>` : ''}.`
+    : `Nothing sits inside the predicted range right now — showing the nearest listings by price.`;
+  $('listing-list').innerHTML = L.rows.map(r => {
+    const car = `${r.year || ''} ${esc(r.make)} ${esc(r.model)}${r.variant ? ' ' + esc(r.variant) : ''}`.trim();
+    const bits = [];
+    if (r.city) bits.push(esc(r.city));
+    if (r.mileage_km != null) bits.push(PKR.format(r.mileage_km) + ' km');
+    if (r.transmission) bits.push(esc(r.transmission));
+    const diff = Number.isFinite(+r.diff_pct)
+      ? `<span class="l-diff"> · ${+r.diff_pct > 0 ? '+' : ''}${(+r.diff_pct).toFixed(1)}% vs estimate</span>` : '';
+    const tag = !r.in_range
+      ? ' <span class="tag warn">just outside</span>'
+      : (r.match === 'same model' ? ' <span class="tag">same model</span>' : '');
+    return `<li class="listing"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(exactPkr(r.price))} — opens the PakWheels ad in a new tab">
+      <span class="l-car">${car}</span>
+      <span class="l-price">PKR ${esc(lacCrore(r.price))}</span>
+      <span class="l-meta">${bits.join(' · ')}${diff}${tag}</span>
+    </a></li>`;
+  }).join('');
+  const make = d.input && d.input.make, model = d.input && d.input.model, city = d.input && d.input.city;
+  $('listings-browse').href = pakwheelsBrowse(make, model, city);
+  $('listings-browse').textContent = 'Browse ' +
+    (make && make !== 'Other' ? `${make}${model && model !== 'Other' ? ' ' + model : ''}` : 'all cars') +
+    ' on PakWheels →';
+  const snap = s.snapshot_at ? new Date(s.snapshot_at) : null;
+  $('listings-snapshot').textContent = snapshotLabel(snap);
+  card.hidden = false;
+}
+function snapshotLabel(snap){
+  return snap && !isNaN(snap)
+    ? 'Listings from our crawl on ' + snap.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Karachi'}) + ' — some may have sold since.'
+    : 'Listings from our latest crawl — some may have sold since.';
 }
 
 /* Keep absolute URLs in SEO tags in sync with wherever the site is hosted. */

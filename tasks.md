@@ -230,6 +230,33 @@ Dockerised site hosted on Railway.
 
 ---
 
+## 7. Market listings under the calculator (2026-12-18)
+
+- [x] **Listings index** — `carpred.listings` bakes a 12-column serving slice of
+  the crawled dataset into `models/listings.parquet` (1.3 MB, 70,296 listings)
+  plus `listings_meta.json` (crawl snapshot 2026-12-16 19:59 UTC). Preloaded at
+  startup; ~7 ms per query.
+- [x] **Comparable selector** — `find_comparables`: in-range cars first, direct
+  comps (same make & model) capped at 6 so the rest answers "what else can I
+  buy", nearest cars outside the range as flagged top-ups, same-city/same-year
+  tie-breaks, never NaN/numpy types in JSON.
+- [x] **API** — `POST /api/predict` embeds `listings` (`summary` + 10 rows);
+  `GET /api/listings?low=&high=&make=&model=&year=&city=&limit=` for direct
+  queries (limit 1–30, 422 on bad bounds).
+- [x] **UI** — "Cars on the market at this price" card under the calculator:
+  range + count + same-model count + median asking price, 10 linked ads (car,
+  city, km, transmission, % vs estimate, "same model"/"just outside" tags),
+  "Browse {make} {model} on PakWheels" link, crawl-date disclosure. Verified in
+  headless Chromium at 1440 px and 390 px: no console errors, no overflow,
+  sampled ad URL HTTP 200. Hidden while a new prediction is loading.
+- [x] **Tests** — `tests/test_listings.py` (cap, in-range priority, top-up
+  flags, JSON safety, index shape) + API tests for embedded listings and
+  `/api/listings`; `pytest`: 18 passed.
+- [x] **Docs** — README sections updated (feature, pipeline step, layout, API,
+  tests, artifact strategy, smoke test).
+
+---
+
 ## Suggested order
 
 1. Dashboard improvements (section 1) — fast, visible wins.
